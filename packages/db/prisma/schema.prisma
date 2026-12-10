@@ -1,0 +1,1027 @@
+// AI Media Studio schema (docs/spec.md "Database schema").
+// Conventions: uuid ids, org_id on every row, money = Decimal(14,2) + currency, bilingual _bn/_en pairs.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgcrypto]
+}
+
+// ------------------------------------------------------------------ Core
+
+model Org {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  aiBudgetUsd    Decimal  @default(50) @map("ai_budget_usd") @db.Decimal(10, 2)
+  currency       String   @default("BDT") @db.Char(3)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  users          User[]
+  @@map("orgs")
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  orgId         String    @map("org_id") @db.Uuid
+  org           Org       @relation(fields: [orgId], references: [id])
+  name          String
+  email         String
+  phone         String?
+  passwordHash  String?   @map("password_hash")
+  locale        String    @default("bn")
+  skillTags     String[]  @map("skill_tags")
+  languages     String[]
+  hourlyCost    Decimal?  @map("hourly_cost") @db.Decimal(14, 2)
+  weeklyHours   Int       @default(40) @map("weekly_hours")
+  rating        Decimal?  @db.Decimal(4, 2)
+  reportToId    String?   @map("report_to_id") @db.Uuid
+  reportTo      User?     @relation("ReportTo", fields: [reportToId], references: [id])
+  reports       User[]    @relation("ReportTo")
+  clientId      String?   @map("client_id") @db.Uuid
+  authorId      String?   @map("author_id") @db.Uuid
+  isFreelancer  Boolean   @default(false) @map("is_freelancer")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  createdBy     String?   @map("created_by") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at")
+  roles         UserRole[]
+  @@unique([orgId, email])
+  @@map("users")
+}
+
+model Role {
+  id        String     @id @default(uuid()) @db.Uuid
+  orgId     String     @map("org_id") @db.Uuid
+  key       String
+  rbac      String
+  nameBn    String     @map("name_bn")
+  nameEn    String     @map("name_en")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  users     UserRole[]
+  perms     Permission[]
+  @@unique([orgId, key])
+  @@map("roles")
+}
+
+model UserRole {
+  id     String @id @default(uuid()) @db.Uuid
+  orgId  String @map("org_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+model Permission {
+  id     String @id @default(uuid()) @db.Uuid
+  orgId  String @map("org_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  role   Role   @relation(fields: [roleId], references: [id])
+  action String
+  scope  String // all | own | assigned
+  @@unique([roleId, action])
+  @@map("permissions")
+}
+
+model Client {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  nameBn    String    @map("name_bn")
+  nameEn    String    @map("name_en")
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at")
+  brands    Brand[]
+  @@map("clients")
+}
+
+model Brand {
+  id        String     @id @default(uuid()) @db.Uuid
+  orgId     String     @map("org_id") @db.Uuid
+  clientId  String     @map("client_id") @db.Uuid
+  client    Client     @relation(fields: [clientId], references: [id])
+  nameBn    String     @map("name_bn")
+  nameEn    String     @map("name_en")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  createdBy String?    @map("created_by") @db.Uuid
+  deletedAt DateTime?  @map("deleted_at")
+  kits      BrandKit[]
+  @@map("brands")
+}
+
+model BrandKit {
+  id             String   @id @default(uuid()) @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  brandId        String   @map("brand_id") @db.Uuid
+  brand          Brand    @relation(fields: [brandId], references: [id])
+  logoKeys       String[] @map("logo_keys")
+  colours        Json     @default("{}")
+  fonts          String[]
+  forbiddenWords String[] @map("forbidden_words")
+  tone           String?
+  introKey       String?  @map("intro_key")
+  outroKey       String?  @map("outro_key")
+  // pgvector column added by migration sql: embedding vector(1536)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  @@map("brand_kits")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  entity    String
+  entityId  String   @map("entity_id")
+  action    String
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([orgId, entity, entityId])
+  @@map("audit_log")
+}
+
+/// Transactional outbox: written inside the transition() transaction, drained by the worker into BullMQ.
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  type        String
+  entity      String
+  entityId    String    @map("entity_id")
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+  attempts    Int       @default(0)
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}
+
+model RateCard {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  kind      String
+  format    String?
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  unitPrice Decimal  @map("unit_price") @db.Decimal(14, 2)
+  currency  String   @default("BDT") @db.Char(3)
+  vatPct    Decimal  @default(15) @map("vat_pct") @db.Decimal(5, 2)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([orgId, kind, format])
+  @@map("rate_cards")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  kind      String
+  titleBn   String    @map("title_bn")
+  titleEn   String    @map("title_en")
+  link      String?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// ------------------------------------------------------------------ Brief
+
+model Brief {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  clientId    String   @map("client_id") @db.Uuid
+  brandId     String?  @map("brand_id") @db.Uuid
+  title       String
+  jobType     String   @map("job_type")
+  objective   String?
+  audience    String?
+  languages   String[]
+  channels    String[]
+  keyMessage  String?  @map("key_message")
+  mandatory   Json     @default("{}")
+  references  Json     @default("[]")
+  tone        String?
+  budget      Decimal? @db.Decimal(14, 2)
+  currency    String   @default("BDT") @db.Char(3)
+  deadline    DateTime?
+  clientApproverName String? @map("client_approver_name")
+  aiQuestions Json?    @map("ai_questions")
+  noCharge    Boolean  @default(false) @map("no_charge")
+  status      String   @default("draft")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String?  @map("created_by") @db.Uuid
+  deliverables BriefDeliverable[]
+  quotes      Quote[]
+  @@index([channels], type: Gin)
+  @@map("briefs")
+}
+
+model BriefDeliverable {
+  id        String  @id @default(uuid()) @db.Uuid
+  orgId     String  @map("org_id") @db.Uuid
+  briefId   String  @map("brief_id") @db.Uuid
+  brief     Brief   @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  kind      String
+  format    String?
+  durationS Int?    @map("duration_s")
+  qty       Int     @default(1)
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("brief_deliverables")
+}
+
+model Quote {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  briefId     String    @map("brief_id") @db.Uuid
+  brief       Brief     @relation(fields: [briefId], references: [id])
+  version     Int       @default(1)
+  includedRevisions Int @default(2) @map("included_revisions")
+  subtotal    Decimal   @db.Decimal(14, 2)
+  vat         Decimal   @db.Decimal(14, 2)
+  total       Decimal   @db.Decimal(14, 2)
+  currency    String    @default("BDT") @db.Char(3)
+  validUntil  DateTime? @map("valid_until")
+  acceptedAt  DateTime? @map("accepted_at")
+  acceptedBy  String?   @map("accepted_by")
+  acceptedIp  String?   @map("accepted_ip")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  lines       QuoteLine[]
+  @@map("quotes")
+}
+
+model QuoteLine {
+  id          String  @id @default(uuid()) @db.Uuid
+  orgId       String  @map("org_id") @db.Uuid
+  quoteId     String  @map("quote_id") @db.Uuid
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  description String
+  qty         Decimal @db.Decimal(10, 2)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 2)
+  vatPct      Decimal @map("vat_pct") @db.Decimal(5, 2)
+  net         Decimal @db.Decimal(14, 2)
+  vat         Decimal @db.Decimal(14, 2)
+  total       Decimal @db.Decimal(14, 2)
+  @@map("quote_lines")
+}
+
+// ------------------------------------------------------------------ Job
+
+model Job {
+  id                 String    @id @default(uuid()) @db.Uuid
+  orgId              String    @map("org_id") @db.Uuid
+  briefId            String?   @map("brief_id") @db.Uuid
+  clientId           String?   @map("client_id") @db.Uuid
+  code               String
+  title              String
+  stage              String    @default("brief")
+  status             String    @default("draft")
+  previousState      String?   @map("previous_state")
+  priority           String    @default("normal")
+  dueAt              DateTime? @map("due_at")
+  internal           Boolean   @default(false)
+  includedRevisions  Int       @default(2) @map("included_revisions")
+  revisionCount      Int       @default(0) @map("revision_count")
+  approvedAssetVersionId String? @map("approved_asset_version_id") @db.Uuid
+  approvedSha256     String?   @map("approved_sha256")
+  publisherBookId    String?   @map("publisher_book_id") @db.Uuid
+  reportSentAt       DateTime? @map("report_sent_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  createdBy          String?   @map("created_by") @db.Uuid
+  tasks              Task[]
+  milestones         Milestone[]
+  @@unique([orgId, code])
+  @@index([orgId, stage, status])
+  @@map("jobs")
+}
+
+model Task {
+  id             String    @id @default(uuid()) @db.Uuid
+  orgId          String    @map("org_id") @db.Uuid
+  jobId          String?   @map("job_id") @db.Uuid
+  job            Job?      @relation(fields: [jobId], references: [id])
+  deliverableId  String?   @map("deliverable_id") @db.Uuid
+  title          String
+  description    String?
+  stage          String?
+  status         String    @default("unassigned")
+  priority       String    @default("normal")
+  dueAt          DateTime? @map("due_at")
+  estHours       Decimal?  @map("est_hours") @db.Decimal(6, 2)
+  checklist      Json      @default("[]")
+  billable       Boolean   @default(true)
+  clientVisible  Boolean   @default(false) @map("client_visible")
+  assignedBy     String?   @map("assigned_by") @db.Uuid
+  assignedByType String    @default("employee") @map("assigned_by_type")
+  reportToId     String?   @map("report_to_id") @db.Uuid
+  preferredUserId String?  @map("preferred_user_id") @db.Uuid
+  scope          String    @default("in_scope")
+  reworkCount    Int       @default(0) @map("rework_count")
+  verifiedBy     String?   @map("verified_by") @db.Uuid
+  verifiedAt     DateTime? @map("verified_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      String?   @map("created_by") @db.Uuid
+  assignments    TaskAssignment[]
+  timeLogs       TimeLog[]
+  submissions    TaskSubmission[]
+  ratings        TaskRating[]
+  @@index([orgId, status, dueAt])
+  @@map("tasks")
+}
+
+model TaskAssignment {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id])
+  userId    String?  @map("user_id") @db.Uuid
+  slot      String
+  required  Boolean  @default(true)
+  status    String   @default("open") // open, assigned, accepted, declined
+  declineReason String? @map("decline_reason")
+  rate      Decimal? @db.Decimal(14, 2)
+  aiScore   Decimal? @map("ai_score") @db.Decimal(6, 2)
+  aiReason  String?  @map("ai_reason")
+  assignedAt DateTime? @map("assigned_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([userId, status])
+  @@map("task_assignments")
+}
+
+model Milestone {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  job       Job      @relation(fields: [jobId], references: [id])
+  kind      String
+  dueAt     DateTime @map("due_at")
+  doneAt    DateTime? @map("done_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("milestones")
+}
+
+model TimeLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id])
+  userId    String   @map("user_id") @db.Uuid
+  minutes   Int
+  note      String?
+  billable  Boolean  @default(true)
+  loggedAt  DateTime @default(now()) @map("logged_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("time_logs")
+}
+
+model TaskSubmission {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  taskId      String   @map("task_id") @db.Uuid
+  task        Task     @relation(fields: [taskId], references: [id])
+  n           Int
+  submittedBy String   @map("submitted_by") @db.Uuid
+  reportText  String   @map("report_text")
+  outputRefs  Json     @default("[]") @map("output_refs")
+  hours       Decimal? @db.Decimal(6, 2)
+  checklist   Json     @default("[]")
+  aiDrafted   Boolean  @default(false) @map("ai_drafted")
+  submittedAt DateTime @default(now()) @map("submitted_at")
+  verifications TaskVerification[]
+  @@unique([taskId, n])
+  @@map("task_submissions")
+}
+
+model TaskVerification {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @map("org_id") @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  submission   TaskSubmission @relation(fields: [submissionId], references: [id])
+  verifierId   String   @map("verifier_id") @db.Uuid
+  decision     String
+  comments     String?
+  decidedAt    DateTime @default(now()) @map("decided_at")
+  @@map("task_verifications")
+}
+
+model TaskRating {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  taskId        String   @map("task_id") @db.Uuid
+  task          Task     @relation(fields: [taskId], references: [id])
+  raterId       String   @map("rater_id") @db.Uuid
+  raterType     String   @map("rater_type")
+  quality       Int
+  timeliness    Int
+  communication Int
+  comment       String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  @@unique([taskId, raterType])
+  @@map("task_ratings")
+}
+
+// ------------------------------------------------------------------ Production
+
+model Script {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  deliverableId String? @map("deliverable_id") @db.Uuid
+  title     String
+  status    String   @default("draft")
+  approvedVersionId String? @map("approved_version_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  versions  ScriptVersion[]
+  @@map("scripts")
+}
+
+model ScriptVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  scriptId    String   @map("script_id") @db.Uuid
+  script      Script   @relation(fields: [scriptId], references: [id])
+  n           Int
+  blocks      Json
+  lang        String
+  authorId    String?  @map("author_id") @db.Uuid
+  aiGenerated Boolean  @default(false) @map("ai_generated")
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@unique([scriptId, n])
+  @@map("script_versions")
+}
+
+model Asset {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  jobId         String   @map("job_id") @db.Uuid
+  deliverableId String?  @map("deliverable_id") @db.Uuid
+  kind          String
+  title         String
+  currentVersionId String? @map("current_version_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  versions      AssetVersion[]
+  @@map("assets")
+}
+
+model AssetVersion {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  assetId    String   @map("asset_id") @db.Uuid
+  asset      Asset    @relation(fields: [assetId], references: [id])
+  n          Int
+  storageKey String   @map("storage_key")
+  mime       String
+  size       BigInt
+  durationS  Decimal? @map("duration_s") @db.Decimal(10, 3)
+  width      Int?
+  height     Int?
+  sha256     String?
+  source     String   @default("upload") // upload, ai, render
+  scriptBlockRef String? @map("script_block_ref")
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  @@unique([assetId, n])
+  @@map("asset_versions")
+}
+
+model RenderJob {
+  id             String   @id @default(uuid()) @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  assetVersionId String   @map("asset_version_id") @db.Uuid
+  template       String
+  params         Json
+  status         String   @default("queued")
+  log            String?
+  outputVersionId String? @map("output_version_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  @@map("render_jobs")
+}
+
+// ------------------------------------------------------------------ Review
+
+model ReviewRound {
+  id             String    @id @default(uuid()) @db.Uuid
+  orgId          String    @map("org_id") @db.Uuid
+  jobId          String?   @map("job_id") @db.Uuid
+  proofId        String?   @map("proof_id") @db.Uuid
+  kind           String // qa, internal, client, author
+  roundNo        Int       @map("round_no")
+  assetVersionId String?   @map("asset_version_id") @db.Uuid
+  status         String    @default("open")
+  decision       String?
+  decidedBy      String?   @map("decided_by") @db.Uuid
+  decidedAt      DateTime? @map("decided_at")
+  checklist      Json      @default("[]")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  comments       ReviewComment[]
+  @@map("review_rounds")
+}
+
+model ReviewComment {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  roundId    String   @map("round_id") @db.Uuid
+  round      ReviewRound @relation(fields: [roundId], references: [id])
+  authorId   String   @map("author_id") @db.Uuid
+  body       String
+  timecodeMs Int?     @map("timecode_ms")
+  page       Int?
+  x          Decimal? @db.Decimal(6, 4)
+  y          Decimal? @db.Decimal(6, 4)
+  resolved   Boolean  @default(false)
+  parentId   String?  @map("parent_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  @@map("review_comments")
+}
+
+model QaReport {
+  id             String   @id @default(uuid()) @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  assetVersionId String   @map("asset_version_id") @db.Uuid
+  score          Int
+  findings       Json
+  model          String
+  cost           Decimal  @db.Decimal(10, 6)
+  createdAt      DateTime @default(now()) @map("created_at")
+  @@map("qa_reports")
+}
+
+// ------------------------------------------------------------------ Publish / Promotion / Performance
+
+model ChannelAccount {
+  id         String    @id @default(uuid()) @db.Uuid
+  orgId      String    @map("org_id") @db.Uuid
+  clientId   String?   @map("client_id") @db.Uuid
+  provider   String
+  externalId String    @map("external_id")
+  name       String
+  tokensEnc  String    @map("tokens_enc")
+  expiresAt  DateTime? @map("expires_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  @@map("channel_accounts")
+}
+
+model Publication {
+  id               String    @id @default(uuid()) @db.Uuid
+  orgId            String    @map("org_id") @db.Uuid
+  jobId            String    @map("job_id") @db.Uuid
+  assetVersionId   String    @map("asset_version_id") @db.Uuid
+  sha256           String
+  channelAccountId String    @map("channel_account_id") @db.Uuid
+  scheduledAt      DateTime? @map("scheduled_at")
+  publishedAt      DateTime? @map("published_at")
+  status           String    @default("draft")
+  externalPostId   String?   @map("external_post_id")
+  url              String?
+  caption          Json      @default("{}")
+  aiDisclosure     Boolean   @default(false) @map("ai_disclosure")
+  attempts         Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  @@index([scheduledAt, status])
+  @@map("publications")
+}
+
+model Promotion {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  kind      String // boost, influencer, email, whatsapp, print_qr
+  plan      Json     @default("{}")
+  budget    Decimal? @db.Decimal(14, 2)
+  feePct    Decimal  @default(0) @map("fee_pct") @db.Decimal(5, 2)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  spend     PromotionSpend[]
+  @@map("promotions")
+}
+
+model PromotionSpend {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  promotionId String    @map("promotion_id") @db.Uuid
+  promotion   Promotion @relation(fields: [promotionId], references: [id])
+  date        DateTime  @db.Date
+  channel     String
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("BDT") @db.Char(3)
+  source      String    @default("manual")
+  invoicedLineId String? @map("invoiced_line_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  @@map("promotion_spend")
+}
+
+model ShortLink {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  code      String   @unique
+  targetUrl String   @map("target_url")
+  utm       Json     @default("{}")
+  campaign  String?
+  couponCode String? @map("coupon_code")
+  jobId     String?  @map("job_id") @db.Uuid
+  bookId    String?  @map("book_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  events    LinkEvent[]
+  @@map("short_links")
+}
+
+model QrCode {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  shortLinkId String   @map("short_link_id") @db.Uuid
+  label       String
+  withLogo    Boolean  @default(true) @map("with_logo")
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@map("qr_codes")
+}
+
+model LinkEvent {
+  id     String    @id @default(uuid()) @db.Uuid
+  orgId  String    @map("org_id") @db.Uuid
+  linkId String    @map("link_id") @db.Uuid
+  link   ShortLink @relation(fields: [linkId], references: [id])
+  at     DateTime  @default(now())
+  kind   String // click, scan
+  ua     String?
+  ipHash String?   @map("ip_hash")
+  city   String?
+  @@index([linkId, at])
+  @@map("link_events")
+}
+
+model MetricSnapshot {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  publicationId String   @map("publication_id") @db.Uuid
+  date          DateTime @db.Date
+  views         Int      @default(0)
+  watchTimeS    BigInt   @default(0) @map("watch_time_s")
+  reach         Int      @default(0)
+  likes         Int      @default(0)
+  comments      Int      @default(0)
+  shares        Int      @default(0)
+  saves         Int      @default(0)
+  clicks        Int      @default(0)
+  ctr           Decimal? @db.Decimal(6, 4)
+  conversions   Int      @default(0)
+  @@unique([publicationId, date])
+  @@map("metric_snapshots")
+}
+
+// ------------------------------------------------------------------ Billing
+
+model Invoice {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  no        String
+  clientId  String?   @map("client_id") @db.Uuid
+  jobId     String?   @map("job_id") @db.Uuid
+  orderId   String?   @map("order_id") @db.Uuid
+  issueDate DateTime? @map("issue_date") @db.Date
+  dueDate   DateTime? @map("due_date") @db.Date
+  subtotal  Decimal   @default(0) @db.Decimal(14, 2)
+  vat       Decimal   @default(0) @db.Decimal(14, 2)
+  total     Decimal   @default(0) @db.Decimal(14, 2)
+  paid      Decimal   @default(0) @db.Decimal(14, 2)
+  currency  String    @default("BDT") @db.Char(3)
+  status    String    @default("draft")
+  payLink   String?   @map("pay_link")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  createdBy String?   @map("created_by") @db.Uuid
+  lines     InvoiceLine[]
+  payments  Payment[]
+  @@unique([orgId, no])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @default(uuid()) @db.Uuid
+  orgId       String  @map("org_id") @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind        String  @default("fixed") // fixed, retainer, hourly, change_order, pass_through, fee, book
+  description String
+  qty         Decimal @db.Decimal(10, 2)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 2)
+  vatPct      Decimal @map("vat_pct") @db.Decimal(5, 2)
+  net         Decimal @db.Decimal(14, 2)
+  vat         Decimal @db.Decimal(14, 2)
+  total       Decimal @db.Decimal(14, 2)
+  @@map("invoice_lines")
+}
+
+model Payment {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String   @map("org_id") @db.Uuid
+  invoiceId  String   @map("invoice_id") @db.Uuid
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id])
+  method     String
+  amount     Decimal  @db.Decimal(14, 2)
+  currency   String   @default("BDT") @db.Char(3)
+  txnRef     String?  @map("txn_ref")
+  idempotencyKey String? @unique @map("idempotency_key")
+  receivedAt DateTime @default(now()) @map("received_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  @@map("payments")
+}
+
+model Payout {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  userId    String?   @map("user_id") @db.Uuid
+  authorId  String?   @map("author_id") @db.Uuid
+  kind      String // contributor, royalty
+  amount    Decimal   @db.Decimal(14, 2)
+  currency  String    @default("BDT") @db.Char(3)
+  ref       String?
+  status    String    @default("pending")
+  paidAt    DateTime? @map("paid_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  @@map("payouts")
+}
+
+// ------------------------------------------------------------------ AI
+
+model AiRun {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  agent         String
+  promptKey     String   @map("prompt_key")
+  promptVersion Int      @map("prompt_version")
+  model         String
+  inputTokens   Int      @default(0) @map("input_tokens")
+  outputTokens  Int      @default(0) @map("output_tokens")
+  costUsd       Decimal  @default(0) @map("cost_usd") @db.Decimal(10, 6)
+  latencyMs     Int      @default(0) @map("latency_ms")
+  entity        String?
+  entityId      String?  @map("entity_id")
+  status        String   @default("queued") // queued, running, succeeded, failed, blocked_budget
+  input         Json?
+  output        Json?
+  error         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  @@index([orgId, createdAt])
+  @@index([entity, entityId])
+  @@map("ai_runs")
+}
+
+model PromptTemplate {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @map("org_id") @db.Uuid
+  key          String
+  version      Int
+  system       String
+  userTemplate String   @map("user_template")
+  outputSchema Json     @map("output_schema")
+  model        String // tier: small | mid | large, or explicit model id
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  @@unique([orgId, key, version])
+  @@map("prompt_templates")
+}
+
+// ------------------------------------------------------------------ Publishers
+
+model Author {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  nameBn    String   @map("name_bn")
+  nameEn    String   @map("name_en")
+  email     String?
+  phone     String?
+  bio       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  @@map("authors")
+}
+
+model Book {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  titleBn     String   @map("title_bn")
+  titleEn     String   @map("title_en")
+  subtitleBn  String?  @map("subtitle_bn")
+  subtitleEn  String?  @map("subtitle_en")
+  imprint     String?
+  genre       String?
+  categories  String[]
+  language    String   @default("bn")
+  edition     String?
+  pageCount   Int?     @map("page_count")
+  trimSize    String?  @map("trim_size")
+  binding     String?
+  coverKey    String?  @map("cover_key")
+  blurbBn     String?  @map("blurb_bn")
+  blurbEn     String?  @map("blurb_en")
+  keywords    String[]
+  status      String   @default("draft")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdBy   String?  @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at")
+  contributors BookContributor[]
+  skus        BookSku[]
+  @@map("books")
+}
+
+model BookContributor {
+  id       String @id @default(uuid()) @db.Uuid
+  orgId    String @map("org_id") @db.Uuid
+  bookId   String @map("book_id") @db.Uuid
+  book     Book   @relation(fields: [bookId], references: [id])
+  authorId String @map("author_id") @db.Uuid
+  role     String // author, translator, editor, illustrator
+  @@map("book_contributors")
+}
+
+model BookSku {
+  id           String  @id @default(uuid()) @db.Uuid
+  orgId        String  @map("org_id") @db.Uuid
+  bookId       String  @map("book_id") @db.Uuid
+  book         Book    @relation(fields: [bookId], references: [id])
+  format       String
+  isbn         String?
+  priceMrp     Decimal @map("price_mrp") @db.Decimal(14, 2)
+  priceInstitutional Decimal? @map("price_institutional") @db.Decimal(14, 2)
+  currency     String  @default("BDT") @db.Char(3)
+  stockQty     Int     @default(0) @map("stock_qty")
+  reservedQty  Int     @default(0) @map("reserved_qty")
+  reorderLevel Int     @default(0) @map("reorder_level")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  @@unique([bookId, format])
+  @@map("book_skus")
+}
+
+model Proposal {
+  id            String   @id @default(uuid()) @db.Uuid
+  orgId         String   @map("org_id") @db.Uuid
+  kind          String // submission, package
+  authorId      String?  @map("author_id") @db.Uuid
+  institution   String?
+  title         String
+  manuscriptKey String?  @map("manuscript_key")
+  synopsis      String?
+  aiAssessment  Json?    @map("ai_assessment")
+  status        String   @default("submitted")
+  total         Decimal  @default(0) @db.Decimal(14, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  lines         ProposalLine[]
+  @@map("proposals")
+}
+
+model ProposalLine {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  proposalId  String   @map("proposal_id") @db.Uuid
+  proposal    Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  description String
+  qty         Decimal  @db.Decimal(10, 2)
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(14, 2)
+  vatPct      Decimal  @map("vat_pct") @db.Decimal(5, 2)
+  total       Decimal  @db.Decimal(14, 2)
+  @@map("proposal_lines")
+}
+
+model Contract {
+  id           String    @id @default(uuid()) @db.Uuid
+  orgId        String    @map("org_id") @db.Uuid
+  bookId       String    @map("book_id") @db.Uuid
+  authorId     String    @map("author_id") @db.Uuid
+  model        String // royalty, service_fee
+  royaltyRules Json      @default("[]") @map("royalty_rules")
+  advance      Decimal   @default(0) @db.Decimal(14, 2)
+  advanceRemaining Decimal @default(0) @map("advance_remaining") @db.Decimal(14, 2)
+  term         String?
+  signedAt     DateTime? @map("signed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  @@map("contracts")
+}
+
+model Proof {
+  id                  String    @id @default(uuid()) @db.Uuid
+  orgId               String    @map("org_id") @db.Uuid
+  bookId              String    @map("book_id") @db.Uuid
+  kind                String // manuscript, interior, cover, print
+  fileKey             String    @map("file_key")
+  sha256              String
+  roundNo             Int       @default(1) @map("round_no")
+  status              String    @default("uploaded")
+  approvedForPrintAt  DateTime? @map("approved_for_print_at")
+  approvedSha256      String?   @map("approved_sha256")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  @@map("proofs")
+}
+
+model Order {
+  id             String   @id @default(uuid()) @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  no             String
+  channel        String // web, pos, institution, consignment, phone
+  customer       Json
+  region         String?
+  status         String   @default("pending")
+  discount       Decimal  @default(0) @db.Decimal(14, 2)
+  deliveryFee    Decimal  @default(0) @map("delivery_fee") @db.Decimal(14, 2)
+  total          Decimal  @default(0) @db.Decimal(14, 2)
+  currency       String   @default("BDT") @db.Char(3)
+  paymentMode    String   @default("cod") @map("payment_mode")
+  campaignLinkId String?  @map("campaign_link_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  lines          OrderLine[]
+  @@unique([orgId, no])
+  @@index([orgId, createdAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  id        String  @id @default(uuid()) @db.Uuid
+  orgId     String  @map("org_id") @db.Uuid
+  orderId   String  @map("order_id") @db.Uuid
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  skuId     String  @map("sku_id") @db.Uuid
+  qty       Int
+  unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
+  discount  Decimal @default(0) @db.Decimal(14, 2)
+  total     Decimal @db.Decimal(14, 2)
+  @@map("order_lines")
+}
+
+model StockMove {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  skuId     String   @map("sku_id") @db.Uuid
+  qty       Int
+  reason    String // print_receipt, sale, return, consignment_out, adjust, reserve, release
+  ref       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by") @db.Uuid
+  @@index([skuId, createdAt])
+  @@map("stock_moves")
+}
+
+model PrintRun {
+  id         String    @id @default(uuid()) @db.Uuid
+  orgId      String    @map("org_id") @db.Uuid
+  skuId      String    @map("sku_id") @db.Uuid
+  proofId    String    @map("proof_id") @db.Uuid
+  vendor     String
+  qty        Int
+  cost       Decimal   @db.Decimal(14, 2)
+  status     String    @default("ordered")
+  receivedAt DateTime? @map("received_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  @@map("print_runs")
+}
+
+model RoyaltyStatement {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  contractId  String   @map("contract_id") @db.Uuid
+  period      String
+  units       Int
+  netReceipts Decimal  @map("net_receipts") @db.Decimal(14, 2)
+  royalty     Decimal  @db.Decimal(14, 2)
+  recouped    Decimal  @db.Decimal(14, 2)
+  payable     Decimal  @db.Decimal(14, 2)
+  status      String   @default("draft")
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@unique([contractId, period])
+  @@map("royalty_statements")
+}

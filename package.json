@@ -1,0 +1,22 @@
+{
+  "name": "ai-media-studio",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ams/web --filter @ams/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "db:generate": "pnpm --filter @ams/db generate",
+    "db:migrate": "pnpm --filter @ams/db migrate",
+    "db:push": "pnpm --filter @ams/db push",
+    "db:seed": "pnpm --filter @ams/db seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "prettier": "^3.4.2",
+    "@types/node": "^22.10.2"
+  }
+}
