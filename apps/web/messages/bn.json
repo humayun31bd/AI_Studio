@@ -1,0 +1,17 @@
+{
+  "app": { "name": "এআই মিডিয়া স্টুডিও", "tagline": "ব্রিফ থেকে প্রকাশ পর্যন্ত, পাঁচটি ধাপে" },
+  "nav": { "studio": "স্টুডিও", "publishers": "ARGG পাবলিশার্স", "portal": "ক্লায়েন্ট পোর্টাল", "author": "লেখক পোর্টাল", "logout": "লগ আউট", "login": "লগইন", "switchLang": "English" },
+  "login": { "title": "লগইন করুন", "email": "ইমেইল", "password": "পাসওয়ার্ড", "submit": "লগইন", "error": "ইমেইল বা পাসওয়ার্ড ভুল", "demo": "ডেমো: admin@studio.test / password123" },
+  "forbidden": { "title": "অনুমতি নেই", "body": "এই পাতাটি আপনার ভূমিকার জন্য নয়।", "home": "হোমে ফিরুন" },
+  "common": { "empty": "কিছু নেই", "loading": "লোড হচ্ছে…", "error": "কিছু একটা ভুল হয়েছে", "save": "সংরক্ষণ", "back": "ফিরে যান", "actions": "কাজ", "status": "অবস্থা", "total": "মোট", "vat": "ভ্যাট", "subtotal": "উপমোট", "qty": "পরিমাণ", "unitPrice": "একক মূল্য", "due": "শেষ তারিখ", "aiDraft": "এআই খসড়া: পর্যালোচনা করে গ্রহণ করুন" },
+  "stage": { "brief": "ব্রিফ", "assignment": "বরাদ্দ", "production": "স্ক্রিপ্ট ও প্রযোজনা", "review": "যাচাই ও অনুমোদন", "publish": "প্রকাশ, প্রচার, পারফরম্যান্স ও বিল", "any": "স্থগিত / বাতিল" },
+  "studio": { "title": "জব বোর্ড", "newBrief": "নতুন ব্রিফ", "code": "কোড", "client": "ক্লায়েন্ট", "noJobs": "এখনও কোনো জব নেই। একটি ব্রিফ দিয়ে শুরু করুন।", "aiCost": "এআই খরচ (এ মাস)" },
+  "brief": {
+    "title": "শিরোনাম", "jobType": "কাজের ধরন", "objective": "উদ্দেশ্য", "audience": "টার্গেট অডিয়েন্স", "languages": "ভাষা", "channels": "চ্যানেল (কমা দিয়ে)", "keyMessage": "মূল বার্তা", "tone": "টোন", "budget": "বাজেট (৳)", "deadline": "ডেডলাইন", "deliverables": "ডেলিভারেবল", "kind": "ধরন", "format": "ফরম্যাট", "durationS": "দৈর্ঘ্য (সে.)", "create": "ব্রিফ তৈরি করুন", "clarify": "এআই দিয়ে পরিষ্কার করুন", "clarifyQueued": "এআই কাজ করছে… কিছুক্ষণ পর রিফ্রেশ করুন", "questions": "এআই প্রশ্ন", "conflicts": "সংঘাত", "suggested": "প্রস্তাবিত ডেলিভারেবল", "answer": "উত্তর দিন", "waive": "বাদ দিন", "accept": "গ্রহণ", "answered": "উত্তর দেওয়া হয়েছে", "waived": "বাদ", "buildQuote": "কোটেশন তৈরি করুন", "effort": "আনুমানিক সময় (ঘণ্টা)"
+  },
+  "quote": { "title": "কোটেশন", "accept": "কোটেশন গ্রহণ করুন", "signer": "আপনার পূর্ণ নাম", "agree": "আমি এই কোটেশন ও শর্তাবলী ইলেকট্রনিকভাবে গ্রহণ করছি", "accepted": "গ্রহণ করেছেন", "validUntil": "মেয়াদ" },
+  "job": { "transitions": "পরবর্তী ধাপ", "tasks": "টাস্ক ও স্লট", "milestones": "মাইলফলক", "audit": "ইতিহাস (অডিট)", "slot": "স্লট", "assignee": "দায়িত্বপ্রাপ্ত", "recommend": "সুপারিশ", "assign": "বরাদ্দ", "open": "খালি", "gateFailed": "গেট পাস হয়নি", "myTasks": "আমার টাস্ক", "acceptTask": "গ্রহণ", "declineTask": "প্রত্যাখ্যান" },
+  "publishers": { "title": "বই ক্যাটালগ", "book": "বই", "skus": "ফরম্যাট / স্টক", "mrp": "মূল্য", "stock": "স্টক" },
+  "portal": { "title": "আমার কাজ", "newBrief": "নতুন ব্রিফ পাঠান", "submit": "জমা দিন" },
+  "author": { "title": "আমার বই", "contract": "চুক্তি", "advanceRemaining": "অগ্রিম বাকি" }
+}

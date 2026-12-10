@@ -1,0 +1,84 @@
+import { prisma, claimJobs, completeJob, failJob, type QueueName } from '@ams/db';
+import { drainOutbox } from './outbox';
+import { enqueue } from './queues';
+import { aiProcessor, cronProcessor, eventProcessor, type AiJobData, type DomainEvent } from './processors';
+import { log } from './log';
+
+export interface WorkJob<T = unknown> {
+  id: string;
+  name: string;
+  data: T;
+}
+
+const HANDLERS: Partial<Record<QueueName, (j: WorkJob<any>) => Promise<unknown>>> = {
+  health: async (j) => ({ ok: true, at: new Date().toISOString(), echo: j.data }),
+  events: (j: WorkJob<DomainEvent>) => eventProcessor(j),
+  ai: (j: WorkJob<AiJobData>) => aiProcessor(j),
+  cron: (j) => cronProcessor(j),
+};
+const QUEUES = Object.keys(HANDLERS) as QueueName[];
+
+/** Cron schedules (interval in ms). Each tick enqueues one job per slot via dedupe key. */
+const SCHEDULES: { name: string; everyMs: number }[] = [
+  { name: 'auto-accept', everyMs: 15 * 60_000 },
+  { name: 'verify-reminders', everyMs: 30 * 60_000 },
+  { name: 'recompute-ratings', everyMs: 24 * 3600_000 },
+];
+
+async function scheduleCron() {
+  const now = Date.now();
+  for (const s of SCHEDULES) {
+    const slot = Math.floor(now / s.everyMs);
+    await enqueue('cron', s.name, {}, { dedupeKey: `cron:${s.name}:${slot}` });
+  }
+}
+
+let stopping = false;
+
+async function loop() {
+  while (!stopping) {
+    let worked = 0;
+    try {
+      await drainOutbox();
+      const jobs = await claimJobs(prisma, QUEUES, 5);
+      worked = jobs.length;
+      await Promise.all(
+        jobs.map(async (j) => {
+          try {
+            const res = await HANDLERS[j.queue as QueueName]!({ id: j.id, name: j.name, data: j.data });
+            await completeJob(prisma, j.id, res);
+          } catch (err) {
+            log.error({ queue: j.queue, id: j.id, err: (err as Error).message }, 'job failed');
+            await failJob(prisma, j, err);
+          }
+        }),
+      );
+    } catch (err) {
+      log.error({ err }, 'worker loop error');
+    }
+    if (!worked) await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+async function main() {
+  await prisma.$queryRaw`SELECT 1`;
+  log.info('worker connected to postgres (no redis)');
+  await scheduleCron();
+  const cronTimer = setInterval(() => scheduleCron().catch((err) => log.error({ err }, 'cron')), 60_000);
+  await enqueue('health', 'boot', { pid: process.pid });
+  log.info('worker ready');
+  const shutdown = async () => {
+    stopping = true;
+    clearInterval(cronTimer);
+    await prisma.$disconnect();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  await loop();
+}
+
+main().catch((err) => {
+  log.fatal({ err }, 'worker failed to start');
+  process.exit(1);
+});

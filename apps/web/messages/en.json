@@ -1,0 +1,17 @@
+{
+  "app": { "name": "AI Media Studio", "tagline": "From brief to publish, in five gated stages" },
+  "nav": { "studio": "Studio", "publishers": "ARGG Publishers", "portal": "Client portal", "author": "Author portal", "logout": "Log out", "login": "Log in", "switchLang": "বাংলা" },
+  "login": { "title": "Log in", "email": "Email", "password": "Password", "submit": "Log in", "error": "Wrong email or password", "demo": "Demo: admin@studio.test / password123" },
+  "forbidden": { "title": "Not allowed", "body": "This page is not available for your role.", "home": "Back home" },
+  "common": { "empty": "Nothing here yet", "loading": "Loading…", "error": "Something went wrong", "save": "Save", "back": "Back", "actions": "Actions", "status": "Status", "total": "Total", "vat": "VAT", "subtotal": "Subtotal", "qty": "Qty", "unitPrice": "Unit price", "due": "Due", "aiDraft": "AI draft: review before accepting" },
+  "stage": { "brief": "Brief", "assignment": "Assignment", "production": "Script & Production", "review": "Review & Approval", "publish": "Publish, Promotion, Performance & Billing", "any": "On hold / Cancelled" },
+  "studio": { "title": "Job board", "newBrief": "New brief", "code": "Code", "client": "Client", "noJobs": "No jobs yet. Start with a brief.", "aiCost": "AI cost (this month)" },
+  "brief": {
+    "title": "Title", "jobType": "Job type", "objective": "Objective", "audience": "Audience", "languages": "Languages", "channels": "Channels (comma separated)", "keyMessage": "Key message", "tone": "Tone", "budget": "Budget (৳)", "deadline": "Deadline", "deliverables": "Deliverables", "kind": "Kind", "format": "Format", "durationS": "Duration (s)", "create": "Create brief", "clarify": "Clarify with AI", "clarifyQueued": "AI is working… refresh in a moment", "questions": "AI questions", "conflicts": "Conflicts", "suggested": "Suggested deliverables", "answer": "Answer", "waive": "Waive", "accept": "Accept", "answered": "Answered", "waived": "Waived", "buildQuote": "Build quote", "effort": "Estimated effort (hours)"
+  },
+  "quote": { "title": "Quotation", "accept": "Accept quotation", "signer": "Your full name", "agree": "I accept this quotation and its terms electronically", "accepted": "Accepted by", "validUntil": "Valid until" },
+  "job": { "transitions": "Next steps", "tasks": "Tasks & slots", "milestones": "Milestones", "audit": "History (audit)", "slot": "Slot", "assignee": "Assignee", "recommend": "Recommendations", "assign": "Assign", "open": "Open", "gateFailed": "Gate not passed", "myTasks": "My tasks", "acceptTask": "Accept", "declineTask": "Decline" },
+  "publishers": { "title": "Book catalog", "book": "Book", "skus": "Formats / stock", "mrp": "MRP", "stock": "Stock" },
+  "portal": { "title": "My jobs", "newBrief": "Send a new brief", "submit": "Submit" },
+  "author": { "title": "My books", "contract": "Contract", "advanceRemaining": "Advance remaining" }
+}

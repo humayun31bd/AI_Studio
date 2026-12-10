@@ -155,7 +155,7 @@ model AuditLog {
   @@map("audit_log")
 }
 
-/// Transactional outbox: written inside the transition() transaction, drained by the worker into BullMQ.
+/// Transactional outbox: written inside the transition() transaction, drained by the worker into queue_jobs.
 model OutboxEvent {
   id          String    @id @default(uuid()) @db.Uuid
   orgId       String    @map("org_id") @db.Uuid
@@ -168,6 +168,26 @@ model OutboxEvent {
   attempts    Int       @default(0)
   @@index([publishedAt, createdAt])
   @@map("outbox_events")
+}
+
+/// Postgres-backed job queue (replaces Redis/BullMQ). Claimed with FOR UPDATE SKIP LOCKED.
+model QueueJob {
+  id          String    @id @default(uuid()) @db.Uuid
+  queue       String
+  name        String
+  data        Json
+  status      String    @default("queued") // queued, running, done, failed
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  runAt       DateTime  @default(now()) @map("run_at")
+  dedupeKey   String?   @unique @map("dedupe_key")
+  lockedAt    DateTime? @map("locked_at")
+  lastError   String?   @map("last_error")
+  result      Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  @@index([queue, status, runAt])
+  @@map("queue_jobs")
 }
 
 model RateCard {
