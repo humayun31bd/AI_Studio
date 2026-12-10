@@ -7,6 +7,8 @@ import { auth, signOut } from '@/auth';
 import { areasFor } from '@ams/domain';
 import { locales, type Locale } from '@/i18n/config';
 
+export const dynamic = 'force-dynamic';
+
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
