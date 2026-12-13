@@ -31,6 +31,7 @@ Last updated 2026-12-13. Only items marked **done** were actually run.
 | Feature roadmap | - | done | `docs/features-roadmap.md` | Build order source |
 | Social core: accounts, calendar, composer, approval, auto-publish, analytics | Roadmap step 2 | done (`pnpm --filter @ams/web e2e:social`, test channel) | `packages/channels`, `packages/domain/src/social.ts`, `apps/web/lib/social.ts`, `/studio/social` (calendar, new, [id], accounts, analytics), `/portal/social`, `apps/worker/src/social.ts`, migration `0003_social` | FB/IG/YouTube/TikTok code paths are written but untested live: needs Meta/Google/TikTok app approval + env keys. TikTok posts private until `TIKTOK_AUDITED=1` |
 | Stages 3-5, payments | Prompts 5-10 | missing | | See roadmap build order |
+| Review + delivery (roadmap step 2) | Stage 3 review | done (`pnpm --filter @ams/web e2e:review`, domain tests) | `packages/domain/src/review.ts`, `apps/web/lib/review.ts`, `lib/zip.ts`, `components/review/*`, `/studio|portal/jobs/[id]/review[/versionId]`, `/[locale]/d/[token]`, `/api/v1/delivery/...`, migration `0005_review` | Versioned uploads (SHA-256, immutable, locked outside production), QA -> internal -> client rounds that move the job automatically, timecoded comments with pin/draw, replies, resolve, frame step, side-by-side compare, approved bundle hash, expiring zip/download links (hash-only token, revoke, download count). Storage stays on host disk (no S3/R2) |
 
 ## How to run
 
@@ -42,4 +43,5 @@ pnpm test           # domain + ai unit tests
 pnpm --filter @ams/web e2e:stage1
 pnpm --filter @ams/web e2e:tasks
 pnpm --filter @ams/web e2e:social
+pnpm --filter @ams/web e2e:review
 ```

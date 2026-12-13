@@ -530,6 +530,7 @@ model AssetVersion {
   width      Int?
   height     Int?
   sha256     String?
+  note       String?
   source     String   @default("upload") // upload, ai, render
   scriptBlockRef String? @map("script_block_ref")
   createdBy  String?  @map("created_by") @db.Uuid
@@ -567,8 +568,10 @@ model ReviewRound {
   decidedBy      String?   @map("decided_by") @db.Uuid
   decidedAt      DateTime? @map("decided_at")
   checklist      Json      @default("[]")
+  note           String?
   createdAt      DateTime  @default(now()) @map("created_at")
   comments       ReviewComment[]
+  @@index([assetVersionId, kind])
   @@map("review_rounds")
 }
 
@@ -585,8 +588,27 @@ model ReviewComment {
   y          Decimal? @db.Decimal(6, 4)
   resolved   Boolean  @default(false)
   parentId   String?  @map("parent_id") @db.Uuid
+  drawing    Json?
   createdAt  DateTime @default(now()) @map("created_at")
   @@map("review_comments")
+}
+
+/// Expiring client download link (zip or single files). Only the SHA-256 of the token is stored.
+model DeliveryPack {
+  id             String    @id @default(uuid()) @db.Uuid
+  orgId          String    @map("org_id") @db.Uuid
+  jobId          String    @map("job_id") @db.Uuid
+  name           String
+  tokenHash      String    @unique @map("token_hash")
+  versionIds     String[]  @map("version_ids") @db.Uuid
+  expiresAt      DateTime  @map("expires_at")
+  revokedAt      DateTime? @map("revoked_at")
+  downloadCount  Int       @default(0) @map("download_count")
+  lastDownloadAt DateTime? @map("last_download_at")
+  createdBy      String?   @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at")
+  @@index([jobId])
+  @@map("delivery_packs")
 }
 
 model QaReport {
