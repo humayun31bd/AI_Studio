@@ -32,6 +32,7 @@ const PASS: Record<string, unknown> = {
   proposal: { hasLines: true },
   proof: { fileSha256: 'h', signedSha256: 'h' },
   order: { stockAvailable: true },
+  post: { targets: 1, hasContent: true, ruleErrors: 0, actorClientId: 'c1', postClientId: 'c1', comment: 'fix', scheduledAt: new Date(), contentHash: 'h', approvedHash: 'h' },
 };
 
 describe('every allowed and every forbidden transition', () => {

@@ -2,6 +2,7 @@ import { prisma, claimJobs, completeJob, failJob, type QueueName } from '@ams/db
 import { drainOutbox } from './outbox';
 import { enqueue } from './queues';
 import { aiProcessor, cronProcessor, eventProcessor, type AiJobData, type DomainEvent } from './processors';
+import { publishPublication, pullMetrics } from './social';
 import { log } from './log';
 
 export interface WorkJob<T = unknown> {
@@ -15,6 +16,8 @@ const HANDLERS: Partial<Record<QueueName, (j: WorkJob<any>) => Promise<unknown>>
   events: (j: WorkJob<DomainEvent>) => eventProcessor(j),
   ai: (j: WorkJob<AiJobData>) => aiProcessor(j),
   cron: (j) => cronProcessor(j),
+  publish: (j: WorkJob<{ publicationId: string }>) => publishPublication(j.data.publicationId),
+  metrics: (j: WorkJob<{ publicationId: string }>) => pullMetrics(j.data.publicationId),
 };
 const QUEUES = Object.keys(HANDLERS) as QueueName[];
 
@@ -23,6 +26,8 @@ const SCHEDULES: { name: string; everyMs: number }[] = [
   { name: 'auto-accept', everyMs: 15 * 60_000 },
   { name: 'verify-reminders', everyMs: 30 * 60_000 },
   { name: 'recompute-ratings', everyMs: 24 * 3600_000 },
+  { name: 'social-due', everyMs: 60_000 },
+  { name: 'social-metrics', everyMs: 3 * 3600_000 },
 ];
 
 async function scheduleCron() {

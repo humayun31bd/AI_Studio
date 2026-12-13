@@ -7,3 +7,4 @@ export * from './royalty';
 export * from './rating';
 export * from './schedule';
 export * from './isbn';
+export * from './social';

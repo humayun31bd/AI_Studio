@@ -7,6 +7,7 @@ import {
   proposalMachine,
   proofMachine,
   orderMachine,
+  postMachine,
   splitJobState,
   type EngineActor,
   type JobState,
@@ -102,7 +103,7 @@ export async function defaultJobCtx(tx: Prisma.TransactionClient, jobId: string,
   };
 }
 
-type SimpleEntity = 'task' | 'publication' | 'invoice' | 'proposal' | 'proof' | 'order';
+type SimpleEntity = 'task' | 'publication' | 'invoice' | 'proposal' | 'proof' | 'order' | 'socialPost';
 const SIMPLE = {
   task: taskMachine,
   publication: publicationMachine,
@@ -110,6 +111,7 @@ const SIMPLE = {
   proposal: proposalMachine,
   proof: proofMachine,
   order: orderMachine,
+  socialPost: postMachine,
 } as unknown as Record<SimpleEntity, MachineDef<string, string, any>>;
 
 /** Generic transition for entities with a single `status` column. */

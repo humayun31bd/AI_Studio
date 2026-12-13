@@ -26,6 +26,9 @@ importers:
       '@ams/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@ams/channels':
+        specifier: workspace:*
+        version: link:../../packages/channels
       '@ams/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -96,6 +99,9 @@ importers:
       '@ams/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@ams/channels':
+        specifier: workspace:*
+        version: link:../../packages/channels
       '@ams/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -128,6 +134,22 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.8)(lightningcss@1.33.0)
+
+  packages/channels:
+    dependencies:
+      '@ams/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

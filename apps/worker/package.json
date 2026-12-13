@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@ams/ai": "workspace:*",
+    "@ams/channels": "workspace:*",
     "@ams/db": "workspace:*",
     "@ams/domain": "workspace:*",
     "pino": "^9.5.0"

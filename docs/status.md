@@ -28,7 +28,8 @@ Last updated 2026-12-13. Only items marked **done** were actually run.
 | Business module: services, orders, income, expenses, P&L, employee claims | Business | done (typechecked) | `apps/web/app/[locale]/business`, migration `0002_business` | |
 | ElevenLabs voice studio (TTS + STT) | AI production | done (typechecked) | `packages/ai/src/elevenlabs.ts`, `/studio/voice`, `/api/v1/voice` | Needs `ELEVENLABS_API_KEY` |
 | Feature roadmap | - | done | `docs/features-roadmap.md` | Build order source |
-| Stages 3-5, channels (social), payments | Prompts 5-10 | missing | | See roadmap build order |
+| Social core: accounts, calendar, composer, approval, auto-publish, analytics | Roadmap step 2 | done (`pnpm --filter @ams/web e2e:social`, test channel) | `packages/channels`, `packages/domain/src/social.ts`, `apps/web/lib/social.ts`, `/studio/social` (calendar, new, [id], accounts, analytics), `/portal/social`, `apps/worker/src/social.ts`, migration `0003_social` | FB/IG/YouTube/TikTok code paths are written but untested live: needs Meta/Google/TikTok app approval + env keys. TikTok posts private until `TIKTOK_AUDITED=1` |
+| Stages 3-5, payments | Prompts 5-10 | missing | | See roadmap build order |
 
 ## How to run
 
@@ -38,4 +39,6 @@ pnpm db:push && pnpm db:seed && pnpm --filter @ams/ai seed:prompts
 pnpm dev            # web :3000 + worker
 pnpm test           # domain + ai unit tests
 pnpm --filter @ams/web e2e:stage1
+pnpm --filter @ams/web e2e:tasks
+pnpm --filter @ams/web e2e:social
 ```

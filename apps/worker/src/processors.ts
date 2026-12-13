@@ -7,6 +7,7 @@ import { prisma, transitionEntity, writeAudit } from '@ams/db';
 import { runAgent, type AgentKey } from '@ams/ai';
 import { computeUserRating, verificationEscalation } from '@ams/domain';
 import { log } from './log';
+import { dispatchDuePosts, scheduleMetrics } from './social';
 
 const SYSTEM = (orgId: string) => ({ id: 'system', orgId, roles: ['system' as const] });
 
@@ -132,6 +133,10 @@ export async function cronProcessor(job: Job) {
       return { sent: await verificationReminders() };
     case 'recompute-ratings':
       return recomputeRatings();
+    case 'social-due':
+      return dispatchDuePosts();
+    case 'social-metrics':
+      return scheduleMetrics();
     default:
       log.warn({ name: job.name }, 'unknown cron job');
   }

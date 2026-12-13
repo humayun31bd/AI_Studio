@@ -598,23 +598,65 @@ model ChannelAccount {
   id         String    @id @default(uuid()) @db.Uuid
   orgId      String    @map("org_id") @db.Uuid
   clientId   String?   @map("client_id") @db.Uuid
-  provider   String
+  provider   String // facebook, instagram, youtube, tiktok, test
   externalId String    @map("external_id")
   name       String
+  handle     String?
   tokensEnc  String    @map("tokens_enc")
   expiresAt  DateTime? @map("expires_at")
+  status     String    @default("active") // active, expired, error, disconnected
+  meta       Json      @default("{}")
+  lastError  String?   @map("last_error")
+  checkedAt  DateTime? @map("checked_at")
+  createdBy  String?   @map("created_by") @db.Uuid
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
+  publications Publication[]
+  @@unique([orgId, provider, externalId])
   @@map("channel_accounts")
+}
+
+/// One social post written once, published to several accounts (one Publication per account).
+model SocialPost {
+  id                  String    @id @default(uuid()) @db.Uuid
+  orgId               String    @map("org_id") @db.Uuid
+  clientId            String    @map("client_id") @db.Uuid
+  jobId               String?   @map("job_id") @db.Uuid
+  name                String
+  text                String    @default("")
+  ytTitle             String?   @map("yt_title")
+  firstComment        String?   @map("first_comment")
+  media               Json      @default("[]")
+  aiGenerated         Boolean   @default(false) @map("ai_generated")
+  needsClientApproval Boolean   @default(true) @map("needs_client_approval")
+  campaign            String?
+  status              String    @default("draft")
+  scheduledAt         DateTime? @map("scheduled_at")
+  approvedAt          DateTime? @map("approved_at")
+  approvedBy          String?   @map("approved_by") @db.Uuid
+  approvedHash        String?   @map("approved_hash")
+  clientApprovedBy    String?   @map("client_approved_by") @db.Uuid
+  clientApprovedAt    DateTime? @map("client_approved_at")
+  lastComment         String?   @map("last_comment")
+  createdBy           String?   @map("created_by") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  publications        Publication[]
+  @@index([orgId, scheduledAt])
+  @@index([orgId, status])
+  @@map("social_posts")
 }
 
 model Publication {
   id               String    @id @default(uuid()) @db.Uuid
   orgId            String    @map("org_id") @db.Uuid
-  jobId            String    @map("job_id") @db.Uuid
-  assetVersionId   String    @map("asset_version_id") @db.Uuid
-  sha256           String
+  jobId            String?   @map("job_id") @db.Uuid
+  postId           String?   @map("post_id") @db.Uuid
+  post             SocialPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  assetVersionId   String?   @map("asset_version_id") @db.Uuid
+  sha256           String?
   channelAccountId String    @map("channel_account_id") @db.Uuid
+  channelAccount   ChannelAccount @relation(fields: [channelAccountId], references: [id])
   scheduledAt      DateTime? @map("scheduled_at")
   publishedAt      DateTime? @map("published_at")
   status           String    @default("draft")
@@ -623,8 +665,11 @@ model Publication {
   caption          Json      @default("{}")
   aiDisclosure     Boolean   @default(false) @map("ai_disclosure")
   attempts         Int       @default(0)
+  lastError        String?   @map("last_error")
+  metricsAt        DateTime? @map("metrics_at")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
+  metrics          MetricSnapshot[]
   @@index([scheduledAt, status])
   @@map("publications")
 }
@@ -702,6 +747,7 @@ model MetricSnapshot {
   id            String   @id @default(uuid()) @db.Uuid
   orgId         String   @map("org_id") @db.Uuid
   publicationId String   @map("publication_id") @db.Uuid
+  publication   Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
   date          DateTime @db.Date
   views         Int      @default(0)
   watchTimeS    BigInt   @default(0) @map("watch_time_s")

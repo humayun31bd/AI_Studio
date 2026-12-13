@@ -16,3 +16,8 @@
 | 2026-12-13 | Owner: files are uploaded to the host server disk (`UPLOAD_DIR`, default `./uploads`, max `UPLOAD_MAX_MB`=200), not S3. Downloads go through `/api/v1/files/...` with session + org check, staff only | Owner decision; S3 env kept for later |
 | 2026-12-13 | Owner: in-app notifications only (bell + `/notifications`), no email | Owner decision |
 | 2026-12-13 | Admin > Settings: Server status shows CPU, RAM, disk, upload folder size, DB size, queue/worker health, auto refresh 30s | Owner request |
+| 2026-12-13 | Social posts are a separate SocialPost entity (one per idea) with one Publication per target account; publish/retry is per target, post settles to published / partially_published / failed | One failing network must not block or re-post the others |
+| 2026-12-13 | Approval locks content by hash (caption, overrides, media, targets). Editing an approved post needs Reopen and a fresh approval; schedule is refused if the hash changed | Client approves exactly what goes live |
+| 2026-12-13 | Media for Instagram/TikTok is served from our host disk via short-lived HMAC-signed public URLs `/api/v1/media/<token>`; YouTube uploads the file directly | Keeps the host-disk storage decision, no S3 |
+| 2026-12-13 | Channel tokens are AES-256-GCM encrypted with `TOKEN_ENC_KEY`; 4xx from a network = permanent failure (no retry), 5xx/network = retry up to 5 times with backoff; auth errors mark the account expired | Avoid duplicate posts and bans from blind retries |
+| 2026-12-13 | A built-in `test` channel (`#fail`, `#flaky` tags) exercises the full pipeline without network access; admins may paste tokens manually until OAuth apps are approved | Meta/Google/TikTok app review is pending on the owner side |

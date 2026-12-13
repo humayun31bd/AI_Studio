@@ -1,4 +1,5 @@
 import type { ActorRole, MachineDef } from './engine';
+import { postMachine } from '../social';
 
 const SYS: ActorRole[] = ['system'];
 
@@ -312,15 +313,15 @@ export const publicationMachine: MachineDef<PublicationState, PublicationEvent, 
       from: 'draft',
       event: 'schedule',
       to: 'scheduled',
-      roles: ['publisher', 'admin'],
+      roles: ['publisher', 'account_manager', 'admin', 'system'],
       guard: (c) =>
         gate(!!c.approvedSha256 && c.assetSha256 === c.approvedSha256, 'asset hash differs from the approved version'),
     },
-    { from: 'scheduled', event: 'unschedule', to: 'draft', roles: ['publisher', 'admin'] },
+    { from: 'scheduled', event: 'unschedule', to: 'draft', roles: ['publisher', 'account_manager', 'admin', 'system'] },
     { from: 'scheduled', event: 'start', to: 'publishing', roles: SYS },
     { from: 'publishing', event: 'succeed', to: 'published', roles: SYS },
     { from: 'publishing', event: 'fail', to: 'failed', roles: SYS },
-    { from: 'failed', event: 'retry', to: 'scheduled', roles: ['publisher', 'admin', 'system'] },
+    { from: 'failed', event: 'retry', to: 'scheduled', roles: ['publisher', 'account_manager', 'admin', 'system'] },
   ],
 };
 
@@ -435,5 +436,6 @@ export const MACHINES = {
   proposal: proposalMachine,
   proof: proofMachine,
   order: orderMachine,
+  post: postMachine,
 } as const;
 export type MachineName = keyof typeof MACHINES;

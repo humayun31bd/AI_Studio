@@ -2,17 +2,15 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
+import { uploadRoot, resolveKey } from '@ams/channels';
+
+export { uploadRoot, resolveKey };
 
 /**
  * Files live on the host server disk (owner decision 2026-12-13), not S3.
  * Layout: <UPLOAD_DIR>/<orgId>/<yyyy-mm>/<uuid>-<safe name>. Served only through
  * /api/v1/files/<key>, which checks the session org.
  */
-export function uploadRoot() {
-  const dir = process.env.UPLOAD_DIR || './uploads';
-  // Relative paths resolve from the repo root (web runs in apps/web).
-  return path.isAbsolute(dir) ? dir : path.resolve(process.cwd(), '../..', dir);
-}
 
 export const MAX_UPLOAD_BYTES = Number(process.env.UPLOAD_MAX_MB || 200) * 1024 * 1024;
 
@@ -37,14 +35,6 @@ export async function saveUpload(orgId: string, file: File): Promise<StoredFile>
   const buf = Buffer.from(await file.arrayBuffer());
   await writeFile(full, buf, { flag: 'wx' });
   return { kind: 'file', key, name: file.name, size: file.size, type: file.type || 'application/octet-stream', sha256: createHash('sha256').update(buf).digest('hex') };
-}
-
-/** Resolve a key to an absolute path; refuses traversal outside the upload root. */
-export function resolveKey(key: string) {
-  const root = uploadRoot();
-  const full = path.resolve(root, key);
-  if (!full.startsWith(root + path.sep)) throw new Error('bad key');
-  return full;
 }
 
 export async function openUpload(key: string) {
