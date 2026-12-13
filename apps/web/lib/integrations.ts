@@ -84,7 +84,7 @@ export async function saveSettings(actor: SessionActor, values: Record<string, s
   return changed;
 }
 
-export async function testGroup(group: 'meta' | 'google' | 'tiktok') {
+export async function testGroup(group: 'meta' | 'google' | 'tiktok' | 'ai') {
   await loadIntegrations(true);
   return testIntegration(group);
 }

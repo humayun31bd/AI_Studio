@@ -11,7 +11,8 @@
     "e2e:stage1": "tsx --env-file=../../.env scripts/e2e-stage1.ts",
     "e2e:tasks": "tsx --env-file=../../.env scripts/e2e-tasks.ts",
     "e2e:social": "tsx --env-file=../../.env scripts/e2e-social.ts",
-    "e2e:review": "tsx --env-file=../../.env scripts/e2e-review.ts"
+    "e2e:review": "tsx --env-file=../../.env scripts/e2e-review.ts",
+    "e2e:production": "tsx --env-file=../../.env scripts/e2e-production.ts"
   },
   "dependencies": {
     "@ams/ai": "workspace:*",

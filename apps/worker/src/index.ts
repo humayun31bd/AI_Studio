@@ -3,6 +3,8 @@ import { drainOutbox } from './outbox';
 import { enqueue } from './queues';
 import { aiProcessor, cronProcessor, eventProcessor, type AiJobData, type DomainEvent } from './processors';
 import { publishPublication, pullMetrics } from './social';
+import { applySettings } from '@ams/channels';
+import { runRender } from './production';
 import { log } from './log';
 
 export interface WorkJob<T = unknown> {
@@ -18,6 +20,7 @@ const HANDLERS: Partial<Record<QueueName, (j: WorkJob<any>) => Promise<unknown>>
   cron: (j) => cronProcessor(j),
   publish: (j: WorkJob<{ publicationId: string }>) => publishPublication(j.data.publicationId),
   metrics: (j: WorkJob<{ publicationId: string }>) => pullMetrics(j.data.publicationId),
+  render: (j: WorkJob<{ renderJobId: string }>) => runRender(j.data.renderJobId),
 };
 const QUEUES = Object.keys(HANDLERS) as QueueName[];
 
@@ -40,21 +43,30 @@ async function scheduleCron() {
 
 let stopping = false;
 
-async function loop() {
+/** Heavy ffmpeg work gets its own lane (concurrency RENDER_CONCURRENCY, default 1) so renders never delay publishing. */
+const SLOW: QueueName[] = ['render'];
+const FAST = QUEUES.filter((q) => !SLOW.includes(q));
+
+async function loop(queues: QueueName[], limit: number, withOutbox: boolean) {
   while (!stopping) {
     let worked = 0;
     try {
-      await drainOutbox();
-      const jobs = await claimJobs(prisma, QUEUES, 5);
+      if (withOutbox) await drainOutbox();
+      await applySettings(prisma).catch(() => null); // admin-entered keys (30s cache)
+      const jobs = await claimJobs(prisma, queues, limit);
       worked = jobs.length;
       await Promise.all(
         jobs.map(async (j) => {
+          // keep the lock fresh so long renders are not reclaimed after 10 min
+          const beat = setInterval(() => prisma.queueJob.update({ where: { id: j.id }, data: { lockedAt: new Date() } }).catch(() => null), 120_000);
           try {
             const res = await HANDLERS[j.queue as QueueName]!({ id: j.id, name: j.name, data: j.data });
             await completeJob(prisma, j.id, res);
           } catch (err) {
             log.error({ queue: j.queue, id: j.id, err: (err as Error).message }, 'job failed');
             await failJob(prisma, j, err);
+          } finally {
+            clearInterval(beat);
           }
         }),
       );
@@ -80,7 +92,7 @@ async function main() {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
-  await loop();
+  await Promise.all([loop(FAST, 5, true), loop(SLOW, Math.max(1, Number(process.env.RENDER_CONCURRENCY) || 1), false)]);
 }
 
 main().catch((err) => {

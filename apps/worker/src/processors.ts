@@ -8,6 +8,7 @@ import { runAgent, type AgentKey } from '@ams/ai';
 import { computeUserRating, verificationEscalation } from '@ams/domain';
 import { log } from './log';
 import { dispatchDuePosts, scheduleMetrics } from './social';
+import { saveAiScriptVersion } from './production';
 
 const SYSTEM = (orgId: string) => ({ id: 'system', orgId, roles: ['system' as const] });
 
@@ -32,6 +33,11 @@ export async function aiProcessor(job: Job<AiJobData>) {
       where: { id: d.entityId },
       data: { aiQuestions: { ...(output as object), questions: o.questions.map((q) => ({ ...q, answered: false, waived: false })), runId: d.runId } as object },
     });
+  }
+  if ((d.agent === 'script_writer' || d.agent === 'localiser') && d.entity === 'script' && d.entityId) {
+    const lang = String(d.input.language ?? d.input.target ?? 'bn');
+    const v = await saveAiScriptVersion(d.orgId, d.entityId, d.runId, output as never, lang);
+    return { runId: d.runId, scriptVersionId: v.id };
   }
   return { runId: d.runId };
 }

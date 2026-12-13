@@ -1,7 +1,29 @@
 import type { PrismaClient } from '@ams/db';
 import { AGENTS, type AgentKey, type AgentOutput } from './agents';
 import { buildMessages, extractJson } from './prompt';
-import { defaultProvider, modelForTier, type LlmProvider } from './provider';
+import { defaultProvider, MockProvider, modelForTier, type LlmProvider } from './provider';
+
+/** AI_MOCK=1 and no OpenRouter key: agents return fixed sample output (tests, demos). */
+export const aiDemoMode = () => process.env.AI_MOCK === '1' && !process.env.OPENROUTER_API_KEY;
+
+function demoOutput(key: AgentKey, input: Record<string, unknown>): unknown {
+  const bn = String(input.language ?? input.target ?? 'bn').startsWith('bn');
+  const blocks = [
+    { scene: 'Hook', vo: bn ? 'এই ঈদে নতুন কিছু খুঁজছেন?' : 'Looking for something new this Eid?', on_screen: bn ? 'ঈদ কালেকশন' : 'Eid collection', broll: 'product close-up', duration_s: 3 },
+    { scene: 'Offer', vo: bn ? 'সব পণ্যে ২০% ছাড়, শুধু এই সপ্তাহে।' : '20% off everything, this week only.', on_screen: '20% OFF', broll: 'store shelf', duration_s: 4 },
+    { scene: 'CTA', vo: bn ? 'আজই অর্ডার করুন।' : 'Order today.', on_screen: 'arggbd.com', broll: 'logo', duration_s: 3 },
+  ];
+  switch (key) {
+    case 'script_writer':
+      return { blocks, hooks: ['Hook 1', 'Hook 2', 'Hook 3', 'Hook 4', 'Hook 5'] };
+    case 'localiser':
+      return { blocks: (input.blocks as unknown[]) ?? blocks, cultural_notes: ['demo mode: text unchanged'] };
+    case 'caption_writer':
+      return { title: 'Demo title', description: 'Demo description', hashtags: ['#demo'], first_comment: '' };
+    default:
+      throw new Error(`no demo output for ${key}; set OPENROUTER_API_KEY`);
+  }
+}
 
 export interface RunCtx {
   db: PrismaClient;
@@ -39,10 +61,10 @@ export async function runAgent<K extends AgentKey>(key: K, input: Record<string,
   const tpl = await ctx.db.promptTemplate.findFirst({ where: { orgId: ctx.orgId, key, active: true }, orderBy: { version: 'desc' } });
   const agent = { ...def, system: tpl?.system ?? def.system, userTemplate: tpl?.userTemplate ?? def.userTemplate };
   const model = modelForTier(tpl?.model ?? def.tier);
-  const provider = ctx.provider ?? defaultProvider();
+  const provider = ctx.provider ?? (aiDemoMode() ? new MockProvider(() => JSON.stringify(demoOutput(key, input))) : defaultProvider());
 
   const run = ctx.runId
-    ? await ctx.db.aiRun.update({ where: { id: ctx.runId }, data: { status: 'running', model } })
+    ? await ctx.db.aiRun.update({ where: { id: ctx.runId }, data: { status: 'running', model, promptVersion: tpl?.version ?? 0 } })
     : await ctx.db.aiRun.create({
         data: { orgId: ctx.orgId, agent: key, promptKey: key, promptVersion: tpl?.version ?? 0, model, entity: ctx.entity, entityId: ctx.entityId, status: 'running', input: input as object },
       });

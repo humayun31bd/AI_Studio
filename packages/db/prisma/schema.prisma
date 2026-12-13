@@ -482,6 +482,7 @@ model Script {
   title     String
   status    String   @default("draft")
   approvedVersionId String? @map("approved_version_id") @db.Uuid
+  createdBy String?  @map("created_by") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   versions  ScriptVersion[]
@@ -498,6 +499,7 @@ model ScriptVersion {
   lang        String
   authorId    String?  @map("author_id") @db.Uuid
   aiGenerated Boolean  @default(false) @map("ai_generated")
+  note        String?
   createdAt   DateTime @default(now()) @map("created_at")
   @@unique([scriptId, n])
   @@map("script_versions")
@@ -542,14 +544,17 @@ model AssetVersion {
 model RenderJob {
   id             String   @id @default(uuid()) @db.Uuid
   orgId          String   @map("org_id") @db.Uuid
-  assetVersionId String   @map("asset_version_id") @db.Uuid
+  jobId          String?  @map("job_id") @db.Uuid
+  assetVersionId String?  @map("asset_version_id") @db.Uuid
   template       String
   params         Json
   status         String   @default("queued")
   log            String?
   outputVersionId String? @map("output_version_id") @db.Uuid
+  createdBy      String?  @map("created_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
+  @@index([orgId, jobId, createdAt])
   @@map("render_jobs")
 }
 

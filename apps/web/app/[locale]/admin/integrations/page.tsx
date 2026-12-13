@@ -90,6 +90,7 @@ export default async function Integrations({ params, searchParams }: { params: P
       id: 'ai',
       title: T('AI production (scripts, voice, images)', 'AI প্রোডাকশন (স্ক্রিপ্ট, ভয়েস, ছবি)'),
       ok: !!process.env.OPENROUTER_API_KEY,
+      where: 'https://openrouter.ai/keys',
       steps: [
         ['OpenRouter: openrouter.ai > Keys > Create key. Without it, AI runs in mock mode.', 'OpenRouter: openrouter.ai > Keys > Create key। না দিলে AI মক মোডে চলে।'],
         ['ElevenLabs: elevenlabs.io > Developers > API keys (needs Text to Speech + Speech to Text access).', 'ElevenLabs: elevenlabs.io > Developers > API keys (TTS + STT অনুমতি)।'],
