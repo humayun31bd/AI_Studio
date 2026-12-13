@@ -49,3 +49,5 @@ pnpm --filter @ams/web e2e:review
 pnpm --filter @ams/web e2e:production
 pnpm --filter @ams/web e2e:inbox
 ```
+
+- 2026-12-13: UI overhaul deployed (98ef3bf): sidebar nav, DataGrid list pages (search/add/filter/sort/CSV), warm "studio paper" theme with light/dark/system, login redesign. All 6 e2e suites pass.
