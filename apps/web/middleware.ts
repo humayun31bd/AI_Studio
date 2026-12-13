@@ -9,7 +9,7 @@ const intl = createIntlMiddleware(routing);
 
 export default async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  const m = /^\/(bn|en)\/(studio|portal|admin)(\/|$)/.exec(path);
+  const m = /^\/(bn|en)\/(studio|portal|business|admin)(\/|$)/.exec(path);
   if (m) {
     const locale = m[1]!;
     const area = m[2] as Area;

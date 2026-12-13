@@ -22,6 +22,8 @@ export default async function StudioBoard({ params }: { params: Promise<{ locale
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{t('studio.title')}</h1>
         <Link className="btn" href={`/${locale}/studio/briefs/new`}>{t('studio.newBrief')}</Link>
+        <Link className="btn-ghost" href={`/${locale}/studio/voice`}>{locale === 'bn' ? 'AI ভয়েস' : 'AI Voice'}</Link>
+        <Link className="btn-ghost" href={`/${locale}/studio/expenses`}>{locale === 'bn' ? 'আমার খরচ' : 'My expenses'}</Link>
         <span className={`ml-auto badge ${budget.alert ? 'bg-red-100 text-red-800' : ''}`}>
           {t('studio.aiCost')}: ${budget.spent.toFixed(2)} / ${budget.cap}
         </span>

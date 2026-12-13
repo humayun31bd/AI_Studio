@@ -1,6 +1,6 @@
 {
   "app": { "name": "AI Media Studio", "tagline": "From brief to publish, in five gated stages" },
-  "nav": { "studio": "Studio", "portal": "Client portal", "admin": "Admin", "logout": "Log out", "login": "Log in", "switchLang": "বাংলা" },
+  "nav": { "studio": "Studio", "portal": "Client portal", "business": "Business", "admin": "Admin", "logout": "Log out", "login": "Log in", "switchLang": "বাংলা" },
   "login": { "title": "Log in", "email": "Email", "password": "Password", "submit": "Log in", "error": "Wrong email or password", "demo": "Demo: admin@studio.test / password123" },
   "forbidden": { "title": "Not allowed", "body": "This page is not available for your role.", "home": "Back home" },
   "common": { "empty": "Nothing here yet", "loading": "Loading…", "error": "Something went wrong", "save": "Save", "back": "Back", "actions": "Actions", "status": "Status", "total": "Total", "vat": "VAT", "subtotal": "Subtotal", "qty": "Qty", "unitPrice": "Unit price", "due": "Due", "aiDraft": "AI draft: review before accepting" },

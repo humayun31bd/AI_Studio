@@ -1,0 +1,153 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { prisma } from '@ams/db';
+import { getActor } from '@/lib/session';
+import { requireBiz } from './guard';
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
+const num = (fd: FormData, k: string) => Number(s(fd, k) || 0);
+const money = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
+const day = (v: string) => (v ? new Date(v + 'T00:00:00Z') : new Date());
+const audit = (orgId: string, actorId: string, entity: string, entityId: string, action: string, after?: object) =>
+  prisma.auditLog.create({ data: { orgId, actorId, entity, entityId, action, after } });
+const refresh = () => revalidatePath('/[locale]/business', 'layout');
+
+/* ---------------- services ---------------- */
+export async function saveService(fd: FormData) {
+  const a = await requireBiz();
+  const data = {
+    nameEn: s(fd, 'nameEn'), nameBn: s(fd, 'nameBn') || s(fd, 'nameEn'), code: s(fd, 'code') || null,
+    category: s(fd, 'category') || 'other', unit: s(fd, 'unit') || 'item',
+    price: money(num(fd, 'price')), costEstimate: money(num(fd, 'costEstimate')), vatPct: money(num(fd, 'vatPct')),
+    active: fd.get('active') !== null,
+  };
+  if (!data.nameEn) throw new Error('Name is required');
+  const id = s(fd, 'id');
+  if (id) await prisma.service.updateMany({ where: { id, orgId: a.orgId }, data });
+  else await prisma.service.create({ data: { ...data, orgId: a.orgId } });
+  refresh();
+}
+
+/* ---------------- orders ---------------- */
+async function nextOrderNo(orgId: string) {
+  const y = new Date().getFullYear();
+  const n = await prisma.salesOrder.count({ where: { orgId, no: { startsWith: `SO-${y}-` } } });
+  return `SO-${y}-${String(n + 1).padStart(4, '0')}`;
+}
+
+async function recalc(orderId: string) {
+  const o = await prisma.salesOrder.findUniqueOrThrow({ where: { id: orderId }, include: { lines: true, payments: true } });
+  const subtotal = o.lines.reduce((t, l) => t + Number(l.net), 0);
+  const vat = o.lines.reduce((t, l) => t + Number(l.vat), 0);
+  const total = subtotal + vat - Number(o.discount);
+  const paid = o.payments.reduce((t, p) => t + Number(p.amount), 0);
+  await prisma.salesOrder.update({ where: { id: orderId }, data: { subtotal: money(subtotal), vat: money(vat), total: money(total), paid: money(paid) } });
+}
+
+export async function createOrder(fd: FormData) {
+  const a = await requireBiz();
+  const clientId = z.string().uuid().parse(s(fd, 'clientId'));
+  await prisma.client.findFirstOrThrow({ where: { id: clientId, orgId: a.orgId } });
+  const services = await prisma.service.findMany({ where: { orgId: a.orgId } });
+  const lines: { serviceId: string | null; description: string; qty: number; unitPrice: number; vatPct: number }[] = [];
+  for (let i = 0; i < 10; i++) {
+    const sid = s(fd, `line${i}.serviceId`), desc = s(fd, `line${i}.description`), qty = num(fd, `line${i}.qty`);
+    if (!sid && !desc) continue;
+    const svc = services.find((x) => x.id === sid);
+    const price = s(fd, `line${i}.unitPrice`) ? num(fd, `line${i}.unitPrice`) : Number(svc?.price ?? 0);
+    lines.push({ serviceId: svc?.id ?? null, description: desc || (svc ? svc.nameEn : 'Item'), qty: qty || 1, unitPrice: price, vatPct: Number(svc?.vatPct ?? 15) });
+  }
+  if (!lines.length) throw new Error('Add at least one service line');
+  const o = await prisma.salesOrder.create({
+    data: {
+      orgId: a.orgId, no: await nextOrderNo(a.orgId), clientId, title: s(fd, 'title') || lines[0]!.description,
+      status: s(fd, 'status') || 'confirmed', orderDate: day(s(fd, 'orderDate')), dueDate: s(fd, 'dueDate') ? day(s(fd, 'dueDate')) : null,
+      discount: money(num(fd, 'discount')), notes: s(fd, 'notes') || null, createdBy: a.id,
+      lines: {
+        create: lines.map((l) => {
+          const net = l.qty * l.unitPrice, vat = (net * l.vatPct) / 100;
+          return { orgId: a.orgId, serviceId: l.serviceId, description: l.description, qty: money(l.qty), unitPrice: money(l.unitPrice), vatPct: money(l.vatPct), net: money(net), vat: money(vat), total: money(net + vat) };
+        }),
+      },
+    },
+  });
+  await recalc(o.id);
+  await audit(a.orgId, a.id, 'sales_order', o.id, 'create', { no: o.no });
+  redirect(`/${s(fd, 'locale') || 'bn'}/business/orders/${o.id}`);
+}
+
+export async function setOrderStatus(fd: FormData) {
+  const a = await requireBiz();
+  const id = s(fd, 'id'), status = s(fd, 'status');
+  await prisma.salesOrder.updateMany({ where: { id, orgId: a.orgId }, data: { status } });
+  await audit(a.orgId, a.id, 'sales_order', id, 'status', { status });
+  refresh();
+}
+
+export async function addPayment(fd: FormData) {
+  const a = await requireBiz();
+  const orderId = s(fd, 'orderId');
+  await prisma.salesOrder.findFirstOrThrow({ where: { id: orderId, orgId: a.orgId } });
+  const amount = num(fd, 'amount');
+  if (amount <= 0) throw new Error('Amount must be positive');
+  const p = await prisma.orderPayment.create({ data: { orgId: a.orgId, orderId, amount: money(amount), method: s(fd, 'method') || 'bank', ref: s(fd, 'ref') || null, receivedAt: day(s(fd, 'receivedAt')), createdBy: a.id } });
+  await recalc(orderId);
+  await audit(a.orgId, a.id, 'order_payment', p.id, 'create', { orderId, amount });
+  refresh();
+}
+
+export async function deletePayment(fd: FormData) {
+  const a = await requireBiz();
+  const p = await prisma.orderPayment.findFirstOrThrow({ where: { id: s(fd, 'id'), orgId: a.orgId } });
+  await prisma.orderPayment.delete({ where: { id: p.id } });
+  await recalc(p.orderId);
+  await audit(a.orgId, a.id, 'order_payment', p.id, 'delete', { amount: Number(p.amount) });
+  refresh();
+}
+
+/* ---------------- expenses ---------------- */
+export async function addExpense(fd: FormData) {
+  const a = await requireBiz();
+  const amount = num(fd, 'amount');
+  if (amount <= 0) throw new Error('Amount must be positive');
+  const e = await prisma.expense.create({
+    data: {
+      orgId: a.orgId, date: day(s(fd, 'date')), category: s(fd, 'category') || 'other', description: s(fd, 'description') || s(fd, 'category'),
+      amount: money(amount), method: s(fd, 'method') || null, ref: s(fd, 'ref') || null,
+      employeeId: s(fd, 'employeeId') || null, orderId: s(fd, 'orderId') || null, status: s(fd, 'status') || 'paid', reviewedBy: a.id, createdBy: a.id,
+    },
+  });
+  await audit(a.orgId, a.id, 'expense', e.id, 'create', { amount, category: e.category });
+  refresh();
+}
+
+export async function reviewExpense(fd: FormData) {
+  const a = await requireBiz();
+  const id = s(fd, 'id'), status = z.enum(['approved', 'rejected', 'paid', 'pending']).parse(s(fd, 'status'));
+  await prisma.expense.updateMany({ where: { id, orgId: a.orgId }, data: { status, reviewedBy: a.id } });
+  await audit(a.orgId, a.id, 'expense', id, status);
+  refresh();
+}
+
+export async function deleteExpense(fd: FormData) {
+  const a = await requireBiz();
+  const id = s(fd, 'id');
+  await prisma.expense.deleteMany({ where: { id, orgId: a.orgId } });
+  await audit(a.orgId, a.id, 'expense', id, 'delete');
+  refresh();
+}
+
+/** Any staff member can claim an expense for themselves; it starts as pending. */
+export async function claimExpense(fd: FormData) {
+  const a = await getActor();
+  if (!a || a.clientId) throw new Error('Not allowed');
+  const amount = num(fd, 'amount');
+  if (amount <= 0) throw new Error('Amount must be positive');
+  const e = await prisma.expense.create({
+    data: { orgId: a.orgId, date: day(s(fd, 'date')), category: s(fd, 'category') || 'other', description: s(fd, 'description') || 'Expense claim', amount: money(amount), method: s(fd, 'method') || null, ref: s(fd, 'ref') || null, employeeId: a.id, orderId: s(fd, 'orderId') || null, status: 'pending', createdBy: a.id },
+  });
+  await audit(a.orgId, a.id, 'expense', e.id, 'claim', { amount });
+  revalidatePath('/[locale]/studio/expenses', 'page');
+}

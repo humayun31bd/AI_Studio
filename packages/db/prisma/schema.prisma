@@ -1045,3 +1045,106 @@ model RoyaltyStatement {
   @@unique([contractId, period])
   @@map("royalty_statements")
 }
+
+// ------------------------------------------------------------------ Business (orders, income, expenses, P&L)
+
+/// Sellable service catalogue (price list) with internal cost estimate for margin.
+model Service {
+  id           String   @id @default(uuid()) @db.Uuid
+  orgId        String   @map("org_id") @db.Uuid
+  code         String?
+  category     String   @default("video") // video, reel, design, social, content, ads, branding, photo, other
+  nameEn       String   @map("name_en")
+  nameBn       String   @map("name_bn")
+  unit         String   @default("item") // item, month, hour, post, minute
+  price        Decimal  @db.Decimal(14, 2)
+  costEstimate Decimal  @default(0) @map("cost_estimate") @db.Decimal(14, 2)
+  vatPct       Decimal  @default(15) @map("vat_pct") @db.Decimal(5, 2)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  @@index([orgId, active])
+  @@map("services")
+}
+
+/// Client order (sale). Income = OrderPayment rows.
+model SalesOrder {
+  id        String    @id @default(uuid()) @db.Uuid
+  orgId     String    @map("org_id") @db.Uuid
+  no        String
+  clientId  String    @map("client_id") @db.Uuid
+  title     String
+  status    String    @default("confirmed") // draft, confirmed, in_progress, delivered, completed, cancelled
+  orderDate DateTime  @default(now()) @map("order_date") @db.Date
+  dueDate   DateTime? @map("due_date") @db.Date
+  subtotal  Decimal   @default(0) @db.Decimal(14, 2)
+  discount  Decimal   @default(0) @db.Decimal(14, 2)
+  vat       Decimal   @default(0) @db.Decimal(14, 2)
+  total     Decimal   @default(0) @db.Decimal(14, 2)
+  paid      Decimal   @default(0) @db.Decimal(14, 2)
+  notes     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  createdBy String?   @map("created_by") @db.Uuid
+  lines     SalesOrderLine[]
+  payments  OrderPayment[]
+  expenses  Expense[]
+  @@unique([orgId, no])
+  @@index([orgId, status, orderDate])
+  @@map("sales_orders")
+}
+
+model SalesOrderLine {
+  id          String     @id @default(uuid()) @db.Uuid
+  orgId       String     @map("org_id") @db.Uuid
+  orderId     String     @map("order_id") @db.Uuid
+  order       SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  serviceId   String?    @map("service_id") @db.Uuid
+  description String
+  qty         Decimal    @db.Decimal(10, 2)
+  unitPrice   Decimal    @map("unit_price") @db.Decimal(14, 2)
+  vatPct      Decimal    @map("vat_pct") @db.Decimal(5, 2)
+  net         Decimal    @db.Decimal(14, 2)
+  vat         Decimal    @db.Decimal(14, 2)
+  total       Decimal    @db.Decimal(14, 2)
+  @@map("sales_order_lines")
+}
+
+model OrderPayment {
+  id         String     @id @default(uuid()) @db.Uuid
+  orgId      String     @map("org_id") @db.Uuid
+  orderId    String     @map("order_id") @db.Uuid
+  order      SalesOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount     Decimal    @db.Decimal(14, 2)
+  method     String     @default("bank") // cash, bkash, nagad, rocket, bank, card, other
+  ref        String?
+  note       String?
+  receivedAt DateTime   @default(now()) @map("received_at") @db.Date
+  createdAt  DateTime   @default(now()) @map("created_at")
+  createdBy  String?    @map("created_by") @db.Uuid
+  @@index([orgId, receivedAt])
+  @@map("order_payments")
+}
+
+/// Company and employee expenses. Employee claims start pending; finance/admin approves and marks paid.
+model Expense {
+  id          String      @id @default(uuid()) @db.Uuid
+  orgId       String      @map("org_id") @db.Uuid
+  date        DateTime    @default(now()) @db.Date
+  category    String // salary, bonus, commission, freelancer, travel, food, software, ai_api, ads, equipment, rent, utilities, internet, other
+  description String
+  amount      Decimal     @db.Decimal(14, 2)
+  method      String? // cash, bkash, nagad, bank, card
+  ref         String?
+  employeeId  String?     @map("employee_id") @db.Uuid
+  orderId     String?     @map("order_id") @db.Uuid
+  order       SalesOrder? @relation(fields: [orderId], references: [id])
+  status      String      @default("approved") // pending, approved, rejected, paid
+  reviewedBy  String?     @map("reviewed_by") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  createdBy   String?     @map("created_by") @db.Uuid
+  @@index([orgId, date])
+  @@index([orgId, employeeId])
+  @@map("expenses")
+}

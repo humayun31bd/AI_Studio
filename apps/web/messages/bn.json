@@ -1,6 +1,6 @@
 {
   "app": { "name": "এআই মিডিয়া স্টুডিও", "tagline": "ব্রিফ থেকে প্রকাশ পর্যন্ত, পাঁচটি ধাপে" },
-  "nav": { "studio": "স্টুডিও", "portal": "ক্লায়েন্ট পোর্টাল", "admin": "অ্যাডমিন", "logout": "লগ আউট", "login": "লগইন", "switchLang": "English" },
+  "nav": { "studio": "স্টুডিও", "portal": "ক্লায়েন্ট পোর্টাল", "business": "ব্যবসা", "admin": "অ্যাডমিন", "logout": "লগ আউট", "login": "লগইন", "switchLang": "English" },
   "login": { "title": "লগইন করুন", "email": "ইমেইল", "password": "পাসওয়ার্ড", "submit": "লগইন", "error": "ইমেইল বা পাসওয়ার্ড ভুল", "demo": "ডেমো: admin@studio.test / password123" },
   "forbidden": { "title": "অনুমতি নেই", "body": "এই পাতাটি আপনার ভূমিকার জন্য নয়।", "home": "হোমে ফিরুন" },
   "common": { "empty": "কিছু নেই", "loading": "লোড হচ্ছে…", "error": "কিছু একটা ভুল হয়েছে", "save": "সংরক্ষণ", "back": "ফিরে যান", "actions": "কাজ", "status": "অবস্থা", "total": "মোট", "vat": "ভ্যাট", "subtotal": "উপমোট", "qty": "পরিমাণ", "unitPrice": "একক মূল্য", "due": "শেষ তারিখ", "aiDraft": "এআই খসড়া: পর্যালোচনা করে গ্রহণ করুন" },
