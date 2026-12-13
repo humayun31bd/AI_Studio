@@ -1,4 +1,5 @@
 import { prisma } from '@ams/db';
+import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { requireAdmin } from '../guard';
 import { saveClient, toggleClient } from '../actions';
 
@@ -21,31 +22,44 @@ export default async function ClientsPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const a = await requireAdmin(locale);
   const bn = locale === 'bn';
+  const T = (en: string, b: string) => (bn ? b : en);
   const clients = await prisma.client.findMany({ where: { orgId: a.orgId }, include: { _count: { select: { brands: true } } }, orderBy: [{ deletedAt: { sort: 'desc', nulls: 'first' } }, { nameEn: 'asc' }] });
+  const rows: GridRow[] = clients.map((c) => ({
+    id: c.id,
+    muted: !!c.deletedAt,
+    values: { name: bn ? c.nameBn || c.nameEn : c.nameEn, other: bn ? c.nameEn : c.nameBn, email: c.email, phone: c.phone, brands: c._count.brands, status: c.deletedAt ? T('archived', 'আর্কাইভ') : T('active', 'সক্রিয়') },
+    cells: {
+      status: <span className={`badge ${c.deletedAt ? '' : 'bg-green-100 text-green-800'}`}>{c.deletedAt ? T('archived', 'আর্কাইভ') : T('active', 'সক্রিয়')}</span>,
+      edit: (
+        <div className="flex items-start gap-2">
+          <details>
+            <summary className="btn-ghost cursor-pointer py-1 text-xs">{T('Edit', 'এডিট')}</summary>
+            <form action={saveClient} className="mt-2 grid w-[36rem] max-w-[80vw] gap-2 md:grid-cols-3"><Fields c={c} bn={bn} /><button className="btn">{T('Save', 'সেভ')}</button></form>
+          </details>
+          <form action={toggleClient}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost py-1 text-xs">{c.deletedAt ? T('Restore', 'ফিরিয়ে আনুন') : T('Archive', 'আর্কাইভ')}</button></form>
+        </div>
+      ),
+    },
+  }));
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{bn ? 'ক্লায়েন্ট' : 'Clients'} ({clients.filter((c) => !c.deletedAt).length})</h1>
-      <details className="card">
-        <summary className="cursor-pointer font-semibold">{bn ? 'নতুন ক্লায়েন্ট' : 'Add client'}</summary>
-        <form action={saveClient} className="mt-3 grid gap-3 md:grid-cols-6"><Fields bn={bn} /><button className="btn">{bn ? 'যোগ করুন' : 'Create'}</button></form>
-      </details>
-      <ul className="space-y-2">
-        {clients.map((c) => (
-          <li key={c.id} className={`card ${c.deletedAt ? 'opacity-50' : ''}`}>
-            <details>
-              <summary className="flex cursor-pointer flex-wrap items-center gap-3">
-                <span className="font-medium">{bn ? c.nameBn : c.nameEn}</span>
-                <span className="text-sm text-slate-500">{c.email ?? '-'} · {c._count.brands} {bn ? 'ব্র্যান্ড' : 'brands'}</span>
-                {c.deletedAt && <span className="badge">archived</span>}
-              </summary>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <form action={saveClient} className="grid flex-1 gap-2 md:grid-cols-6"><Fields c={c} bn={bn} /><button className="btn">{bn ? 'সেভ' : 'Save'}</button></form>
-                <form action={toggleClient}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost">{c.deletedAt ? (bn ? 'ফিরিয়ে আনুন' : 'Restore') : (bn ? 'আর্কাইভ' : 'Archive')}</button></form>
-              </div>
-            </details>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <DataGrid
+      title={T('Clients', 'ক্লায়েন্ট')}
+      bn={bn}
+      exportName="clients"
+      addLabel={T('Add client', 'নতুন ক্লায়েন্ট')}
+      addOpen={clients.length === 0}
+      addForm={<form action={saveClient} className="grid gap-3 md:grid-cols-6"><Fields bn={bn} /><button className="btn">{T('Create', 'যোগ করুন')}</button></form>}
+      columns={[
+        { key: 'name', label: T('Name', 'নাম') },
+        { key: 'other', label: bn ? 'English' : 'বাংলা', hideSm: true },
+        { key: 'email', label: 'Email', hideSm: true },
+        { key: 'phone', label: T('Phone', 'ফোন') },
+        { key: 'brands', label: T('Brands', 'ব্র্যান্ড'), align: 'right' },
+        { key: 'status', label: T('Status', 'অবস্থা'), filter: true },
+        { key: 'edit', label: '', actions: true },
+      ]}
+      rows={rows}
+      defaultSort={{ key: 'name', dir: 'asc' }}
+    />
   );
 }

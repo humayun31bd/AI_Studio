@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { requireActor } from '@/lib/session';
 import { listReports } from '@/lib/inbox';
+import { DataGrid, type GridRow } from '@/components/DataGrid';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,15 +9,25 @@ export default async function PortalReports({ params }: { params: Promise<{ loca
   const actor = await requireActor(locale);
   const bn = locale === 'bn';
   const reports = actor.clientId ? await listReports(actor) : [];
+  const rows: GridRow[] = reports.map((r) => {
+    const d = r.data as { totals?: { posts?: number; views?: number; engagement?: number } };
+    return { id: r.id, href: `/${locale}/portal/reports/${r.id}`, values: { month: r.month, posts: d.totals?.posts ?? 0, views: d.totals?.views ?? 0, engagement: d.totals?.engagement ?? 0, published: r.publishedAt?.toISOString().slice(0, 10) ?? '' } };
+  });
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-semibold">{bn ? 'মাসিক রিপোর্ট' : 'Monthly reports'}</h1>
-      <ul className="grid gap-2 md:grid-cols-3">
-        {reports.map((r) => (
-          <li key={r.id}><Link className="card block hover:ring-2 hover:ring-teal-600" href={`/${locale}/portal/reports/${r.id}`}><b>{r.month}</b></Link></li>
-        ))}
-        {!reports.length && <li className="card text-slate-500">{bn ? 'এখনো কোনো রিপোর্ট নেই।' : 'No reports yet.'}</li>}
-      </ul>
-    </div>
+    <DataGrid
+      title={bn ? 'মাসিক রিপোর্ট' : 'Monthly reports'}
+      bn={bn}
+      exportName="reports"
+      columns={[
+        { key: 'month', label: bn ? 'মাস' : 'Month' },
+        { key: 'posts', label: bn ? 'পোস্ট' : 'Posts', align: 'right' },
+        { key: 'views', label: bn ? 'ভিউ' : 'Views', align: 'right' },
+        { key: 'engagement', label: bn ? 'এনগেজমেন্ট' : 'Engagement', align: 'right', hideSm: true },
+        { key: 'published', label: bn ? 'প্রকাশ' : 'Published', hideSm: true },
+      ]}
+      rows={rows}
+      defaultSort={{ key: 'month', dir: 'desc' }}
+      empty={bn ? 'এখনো কোনো রিপোর্ট নেই।' : 'No reports yet.'}
+    />
   );
 }

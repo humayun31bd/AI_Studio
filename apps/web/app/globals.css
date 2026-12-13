@@ -1,16 +1,190 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
 @import '@fontsource/hind-siliguri/400.css';
+@import '@fontsource/hind-siliguri/500.css';
 @import '@fontsource/hind-siliguri/600.css';
 
+/* ------------------------------------------------------------------------------------------------
+ * AI Media Studio design system: "studio paper".
+ * Warm paper neutrals, ink text, one deep green accent and a terracotta for attention. Flat surfaces
+ * with hairline borders and soft, short shadows (like paper on a desk), no glows or neon gradients.
+ * Headings use Fraunces (English) / Hind Siliguri (Bangla); UI text uses Inter.
+ * Every colour is a token so light / dark swap in one place (html.dark via ThemeToggle).
+ * ---------------------------------------------------------------------------------------------- */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #0f766e;
+  --font-sans: 'Inter Variable', 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', 'Hind Siliguri', Georgia, serif;
+  --color-brand: #1f6b5a;
 }
 
-body { @apply bg-slate-50 text-slate-900 antialiased; }
-.card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
-.btn { @apply inline-flex items-center justify-center rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-50; }
-.btn-ghost { @apply inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-100; }
-.input { @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/30; }
-.label { @apply mb-1 block text-sm font-semibold text-slate-700; }
-.badge { @apply inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700; }
+:root {
+  --bg: #f6f3ee;
+  --surface: #fffdfa;
+  --surface-2: #faf7f2;
+  --surface-3: #f1ece4;
+  --border: rgb(41 33 24 / 0.10);
+  --border-strong: rgb(41 33 24 / 0.17);
+  --text: #1d1a16;
+  --text-2: #463f37;
+  --muted: #7a7065;
+  --faint: #a89e92;
+  --accent: #1f6b5a;          /* deep studio green */
+  --accent-hover: #185647;
+  --accent-ink: #1a5c4d;
+  --accent-soft: rgb(31 107 90 / 0.08);
+  --accent-on: #fdfbf6;
+  --clay: #c0603a;            /* terracotta: counts, attention */
+  --clay-soft: rgb(192 96 58 / 0.11);
+  --ring: rgb(31 107 90 / 0.28);
+  --ok: #2f7a3d; --ok-soft: rgb(47 122 61 / 0.10);
+  --warn: #9a5b07; --warn-soft: rgb(214 148 40 / 0.15);
+  --bad: #b23a2a; --bad-soft: rgb(178 58 42 / 0.10);
+  --info: #3f5aa8; --info-soft: rgb(63 90 168 / 0.10);
+  --shadow-sm: 0 1px 0 rgb(41 33 24 / 0.04);
+  --shadow: 0 1px 0 rgb(41 33 24 / 0.04), 0 2px 6px -3px rgb(41 33 24 / 0.10);
+  --shadow-lg: 0 1px 0 rgb(41 33 24 / 0.04), 0 12px 28px -12px rgb(41 33 24 / 0.22);
+  --radius: 12px;
+  color-scheme: light;
+}
+
+html.dark {
+  --bg: #151311;
+  --surface: #1c1a17;
+  --surface-2: #211e1b;
+  --surface-3: #2a2622;
+  --border: rgb(255 240 220 / 0.08);
+  --border-strong: rgb(255 240 220 / 0.14);
+  --text: #eee8df;
+  --text-2: #d3cabd;
+  --muted: #a1978a;
+  --faint: #73695e;
+  --accent: #7cc4ad;
+  --accent-hover: #93d1bd;
+  --accent-ink: #8fd0bb;
+  --accent-soft: rgb(124 196 173 / 0.11);
+  --accent-on: #10201b;
+  --clay: #e08a63;
+  --clay-soft: rgb(224 138 99 / 0.14);
+  --ring: rgb(124 196 173 / 0.32);
+  --ok: #8bcf8f; --ok-soft: rgb(139 207 143 / 0.12);
+  --warn: #e8b65c; --warn-soft: rgb(232 182 92 / 0.13);
+  --bad: #ec8a7a; --bad-soft: rgb(236 138 122 / 0.13);
+  --info: #a9b8ea; --info-soft: rgb(169 184 234 / 0.12);
+  --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.25);
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 2px 8px -3px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 32px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- base */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+[lang='bn'] body, body:lang(bn) { line-height: 1.65; }
+h1, h2, h3 { color: var(--text); }
+h1 { font-family: var(--font-display); font-weight: 560; letter-spacing: -0.02em; font-variation-settings: 'opsz' 48, 'SOFT' 30; }
+h2 { letter-spacing: -0.01em; font-weight: 620; }
+::selection { background: rgb(192 96 58 / 0.22); }
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+hr { border-color: var(--border); }
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  a, button, .card, .input { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease; }
+}
+
+/* ---------------------------------------------------------- components */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.1rem 1.25rem;
+}
+a.card:hover, .card.hover\:ring-2:hover { border-color: var(--border-strong); box-shadow: var(--shadow-lg); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  height: 2.35rem; padding: 0 1rem; border-radius: 9px;
+  font-size: .875rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  color: var(--accent-on); background: var(--accent); border: 1px solid transparent;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 1px 2px rgb(41 33 24 / 0.2);
+}
+.btn:hover { background: var(--accent-hover); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[disabled] { opacity: .5; pointer-events: none; }
+
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 2.1rem; padding: .35rem .8rem; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  font-size: .8125rem; font-weight: 500; color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--border-strong);
+}
+.btn-ghost:hover { background: var(--surface-3); color: var(--text); }
+.btn-ghost:disabled, .btn-ghost[disabled] { opacity: .45; pointer-events: none; }
+
+.input, select.input, textarea.input {
+  width: 100%; border-radius: 9px; padding: .5rem .75rem; font-size: .875rem; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+}
+.input::placeholder { color: var(--faint); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+select.input { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23998e81' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .7rem center; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
+
+.label { display: block; margin-bottom: .35rem; font-size: .8125rem; font-weight: 600; color: var(--text-2); }
+.badge {
+  display: inline-flex; align-items: center; gap: .25rem; border-radius: 6px;
+  padding: .05rem .45rem; font-size: .72rem; font-weight: 600; line-height: 1.25rem;
+  color: var(--text-2); background: var(--surface-3);
+}
+.count { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; padding: 0 .3rem; border-radius: 999px; font-size: .68rem; font-weight: 700; color: #fff; background: var(--clay); }
+.eyebrow { font-size: .68rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+
+table { border-collapse: separate; border-spacing: 0; }
+thead th { font-size: .75rem; font-weight: 600; color: var(--muted); }
+td { font-variant-numeric: tabular-nums; }
+
+/* --------------------------------------------- legacy utility remapping */
+/* Older pages use plain Tailwind greys/colours; route them to the tokens. */
+.bg-white { background-color: var(--surface) !important; }
+.bg-slate-50 { background-color: var(--surface-2) !important; }
+.bg-slate-100 { background-color: var(--surface-3) !important; }
+.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover { background-color: var(--surface-3) !important; }
+.border-slate-100, .border-slate-200, .border-slate-300 { border-color: var(--border) !important; }
+.border, .border-t, .border-b, .border-l, .border-r { border-color: var(--border); }
+.text-slate-900, .text-slate-800 { color: var(--text) !important; }
+.text-slate-700, .text-slate-600 { color: var(--text-2) !important; }
+.text-slate-500 { color: var(--muted) !important; }
+.text-slate-400, .text-slate-300 { color: var(--faint) !important; }
+.text-teal-700, .text-teal-800 { color: var(--accent-ink) !important; }
+.bg-teal-700 { background-color: var(--accent) !important; color: var(--accent-on) !important; }
+.bg-teal-50 { background-color: var(--accent-soft) !important; }
+.border-teal-600, .border-teal-300 { border-color: color-mix(in oklab, var(--accent) 50%, transparent) !important; }
+.hover\:ring-teal-600:hover { --tw-ring-color: var(--accent); }
+.bg-green-50, .bg-green-100 { background-color: var(--ok-soft) !important; }
+.text-green-700, .text-green-800 { color: var(--ok) !important; }
+.bg-amber-50, .bg-amber-100 { background-color: var(--warn-soft) !important; }
+.text-amber-700, .text-amber-800, .text-amber-900 { color: var(--warn) !important; }
+.bg-red-50, .bg-red-100 { background-color: var(--bad-soft) !important; }
+.text-red-600, .text-red-700, .text-red-800 { color: var(--bad) !important; }
+.bg-red-600, .bg-blue-600 { background-color: var(--clay) !important; }
+.bg-blue-100, .bg-purple-50, .bg-purple-100, .bg-purple-200 { background-color: var(--info-soft) !important; }
+.text-blue-800, .text-purple-800, .text-purple-900 { color: var(--info) !important; }
+
+@media print {
+  :root, html.dark { --bg: #fff; --surface: #fff; --text: #000; --text-2: #111; --muted: #444; --border: #ddd; color-scheme: light; }
+  .card { box-shadow: none; }
+}

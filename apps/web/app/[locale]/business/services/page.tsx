@@ -1,4 +1,5 @@
 import { prisma } from '@ams/db';
+import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { SERVICE_CATEGORIES, requireBiz, tk } from '../guard';
 import { saveService } from '../actions';
 
@@ -24,31 +25,50 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   const a = await requireBiz(locale);
   const bn = locale === 'bn';
+  const T = (en: string, b: string) => (bn ? b : en);
   const services = await prisma.service.findMany({ where: { orgId: a.orgId }, orderBy: [{ active: 'desc' }, { category: 'asc' }, { nameEn: 'asc' }] });
+  const rows: GridRow[] = services.map((v) => {
+    const margin = Number(v.price) ? Math.round(((Number(v.price) - Number(v.costEstimate)) / Number(v.price)) * 100) : 0;
+    return {
+      id: v.id,
+      muted: !v.active,
+      values: { name: bn ? v.nameBn || v.nameEn : v.nameEn, category: v.category, unit: v.unit, price: Number(v.price), cost: Number(v.costEstimate), margin, vat: Number(v.vatPct), status: v.active ? T('active', 'সক্রিয়') : T('inactive', 'নিষ্ক্রিয়') },
+      cells: {
+        name: <span className="font-medium">{bn ? v.nameBn || v.nameEn : v.nameEn}</span>,
+        category: <span className="badge">{v.category}</span>,
+        price: tk(v.price),
+        cost: tk(v.costEstimate),
+        margin: <span className={margin < 20 ? 'text-red-700' : 'text-green-700'}>{margin}%</span>,
+        vat: `${Number(v.vatPct)}%`,
+        edit: (
+          <details>
+            <summary className="btn-ghost cursor-pointer py-1 text-xs">{T('Edit', 'এডিট')}</summary>
+            <form action={saveService} className="mt-2 grid w-[40rem] max-w-[80vw] gap-2 md:grid-cols-4"><Fields v={v} bn={bn} /><button className="btn">{T('Save', 'সেভ')}</button></form>
+          </details>
+        ),
+      },
+    };
+  });
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{bn ? 'সার্ভিস ও মূল্য তালিকা' : 'Services & price list'} ({services.length})</h1>
-      <details className="card" open={services.length === 0}>
-        <summary className="cursor-pointer font-semibold">{bn ? 'নতুন সার্ভিস' : 'Add service'}</summary>
-        <form action={saveService} className="mt-3 grid gap-2 md:grid-cols-4"><Fields bn={bn} /><button className="btn">{bn ? 'যোগ করুন' : 'Create'}</button></form>
-      </details>
-      <ul className="space-y-2">
-        {services.map((v) => {
-          const margin = Number(v.price) ? ((Number(v.price) - Number(v.costEstimate)) / Number(v.price)) * 100 : 0;
-          return (
-            <li key={v.id} className={`card ${v.active ? '' : 'opacity-50'}`}>
-              <details>
-                <summary className="flex cursor-pointer flex-wrap items-center gap-3">
-                  <span className="font-medium">{bn ? v.nameBn : v.nameEn}</span>
-                  <span className="badge">{v.category}</span>
-                  <span className="ml-auto text-sm">{tk(v.price)} / {v.unit} · {bn ? 'মার্জিন' : 'margin'} {margin.toFixed(0)}%</span>
-                </summary>
-                <form action={saveService} className="mt-3 grid gap-2 md:grid-cols-4"><Fields v={v} bn={bn} /><button className="btn">{bn ? 'সেভ' : 'Save'}</button></form>
-              </details>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <DataGrid
+      title={T('Services & price list', 'সার্ভিস ও মূল্য তালিকা')}
+      bn={bn}
+      exportName="services"
+      addLabel={T('Add service', 'নতুন সার্ভিস')}
+      addOpen={services.length === 0}
+      addForm={<form action={saveService} className="grid gap-2 md:grid-cols-4"><Fields bn={bn} /><button className="btn">{T('Create', 'যোগ করুন')}</button></form>}
+      columns={[
+        { key: 'name', label: T('Service', 'সার্ভিস') },
+        { key: 'category', label: T('Category', 'ক্যাটাগরি'), filter: true },
+        { key: 'unit', label: T('Unit', 'একক'), filter: true, hideSm: true },
+        { key: 'price', label: T('Price', 'মূল্য'), align: 'right' },
+        { key: 'cost', label: T('Est. cost', 'খরচ'), align: 'right', hideSm: true },
+        { key: 'margin', label: T('Margin', 'মার্জিন'), align: 'right' },
+        { key: 'vat', label: 'VAT', align: 'right', hideSm: true },
+        { key: 'status', label: T('Status', 'অবস্থা'), filter: true, hideSm: true },
+        { key: 'edit', label: '', actions: true },
+      ]}
+      rows={rows}
+    />
   );
 }
