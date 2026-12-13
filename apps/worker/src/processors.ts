@@ -55,10 +55,10 @@ export async function eventProcessor(job: Job<DomainEvent>) {
     if (!task) return;
     const notify = async (userId: string | null | undefined, bn: string, en: string) => {
       if (!userId) return;
-      await prisma.notification.create({ data: { orgId: e.orgId, userId, kind: e.type, titleBn: bn, titleEn: en, link: `/studio/tasks/${task.id}` } });
+      await prisma.notification.create({ data: { orgId: e.orgId, userId, kind: e.type, titleBn: bn, titleEn: en, link: `/studio/jobs/${task.jobId}#task-${task.id}` } });
     };
-    const assignee = task.assignments.find((a) => a.userId)?.userId;
-    if (e.type === 'task.assign') await notify(assignee, `নতুন কাজ: ${task.title}`, `New task: ${task.title}`);
+    const assignee = task.assignments.find((a) => a.userId && a.status === 'accepted')?.userId ?? task.assignments.find((a) => a.userId)?.userId;
+    if (e.type === 'task.reject') await notify(assignee, `বাতিল: ${task.title}`, `Rejected: ${task.title}`);
     if (e.type === 'task.submit') await notify(task.reportToId, `যাচাই করুন: ${task.title}`, `To verify: ${task.title}`);
     if (e.type === 'task.rework') await notify(assignee, `পুনরায় কাজ: ${task.title}`, `Rework requested: ${task.title}`);
     if (e.type === 'task.verify') await notify(assignee, `যাচাই সম্পন্ন: ${task.title}`, `Verified: ${task.title}`);
@@ -93,7 +93,7 @@ export async function verificationReminders(now = new Date()) {
     const level = verificationEscalation(sub.submittedAt, now);
     if (level === 'none') continue;
     const kind = `task.verify_${level}`;
-    const already = await prisma.notification.findFirst({ where: { kind, link: `/studio/tasks/${t.id}` } });
+    const already = await prisma.notification.findFirst({ where: { kind, link: `/studio/jobs/${t.jobId}#task-${t.id}` } });
     if (already) continue;
     let userId = t.reportToId;
     if (level === 'escalate') {
@@ -101,7 +101,7 @@ export async function verificationReminders(now = new Date()) {
       userId = rt?.reportToId ?? t.reportToId;
     }
     await prisma.notification.create({
-      data: { orgId: t.orgId, userId, kind, titleBn: `যাচাই বাকি: ${t.title}`, titleEn: `Verification overdue: ${t.title}`, link: `/studio/tasks/${t.id}` },
+      data: { orgId: t.orgId, userId, kind, titleBn: `যাচাই বাকি: ${t.title}`, titleEn: `Verification overdue: ${t.title}`, link: `/studio/jobs/${t.jobId}#task-${t.id}` },
     });
     sent++;
   }

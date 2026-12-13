@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { enqueue } from './queue';
 import { claimTaskOnSlotAccept } from './tasks';
+import { notify } from './notify';
 
 type A = Actor & TxActor;
 
@@ -222,6 +223,8 @@ export async function assignSlot(actor: A, assignmentId: string, userId: string)
     await tx.user.findFirstOrThrow({ where: { id: userId, orgId: actor.orgId } });
     const after = await tx.taskAssignment.update({ where: { id: a.id }, data: { userId, status: 'assigned', assignedAt: new Date() } });
     await tx.task.updateMany({ where: { id: a.taskId, orgId: actor.orgId, assignedBy: null }, data: { assignedBy: actor.id } });
+    const task = await tx.task.findUniqueOrThrow({ where: { id: a.taskId } });
+    await notify(tx, { orgId: actor.orgId, userId, kind: 'task.slot_assigned', bn: `নতুন কাজ (${a.slot}): ${task.title}`, en: `New task (${a.slot}): ${task.title}`, link: `/studio/jobs/${task.jobId}#task-${task.id}` });
     await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'task_assignment', entityId: a.id, action: 'assign', before: { userId: a.userId }, after: { userId }, ip: actor.ip });
     return after;
   });

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { auth, signOut } from '@/auth';
 import { navAreas } from '@/lib/areas';
 import { locales, type Locale } from '@/i18n/config';
+import { unreadCount } from '@/lib/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const session = await auth();
   const areas = session?.user ? navAreas({ id: session.user.id, orgId: session.user.orgId, roles: session.user.roles }) : [];
   const other = locale === 'bn' ? 'en' : 'bn';
+  const unread = session?.user ? await unreadCount(session.user.orgId, session.user.id) : 0;
 
   return (
     <html lang={locale}>
@@ -36,6 +38,15 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             ))}
             <span className="ml-auto" />
             <Link href={`/${other}`} className="text-sm" lang={other}>{t('switchLang')}</Link>
+            {session?.user && (() => {
+              const n = unread;
+              return (
+                <Link href={`/${locale}/notifications`} className="relative text-sm" aria-label={`${t('notifications')}${n ? ` (${n})` : ''}`}>
+                  <span aria-hidden="true">🔔</span>
+                  {n > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-red-600 px-1.5 text-xs text-white">{n > 99 ? '99+' : n}</span>}
+                </Link>
+              );
+            })()}
             {session?.user ? (
               <form action={async () => { 'use server'; await signOut({ redirectTo: `/${locale}/login` }); }}>
                 <span className="mr-2 text-sm text-slate-500">{session.user.name}</span>

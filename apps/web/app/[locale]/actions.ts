@@ -108,7 +108,9 @@ export async function submitTaskAction(locale: string, jobId: string, taskId: st
   const actor = await requireActor(locale);
   const hours = String(fd.get('hours') ?? '').trim();
   const links = String(fd.get('links') ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  await guarded(locale, jobId, 'studio', () => tasks.submitTask(actor, taskId, { report: String(fd.get('report') ?? ''), hours: hours || undefined, links }));
+  await guarded(locale, jobId, 'studio', () =>
+    tasks.submitTask(actor, taskId, { report: String(fd.get('report') ?? ''), hours: hours || undefined, links }, fd.getAll('files').filter((f): f is File => f instanceof File)),
+  );
 }
 
 export async function verifyTaskAction(locale: string, jobId: string, taskId: string, fd: FormData) {

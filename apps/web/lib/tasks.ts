@@ -1,6 +1,7 @@
 import { prisma, transitionEntity, writeAudit, type TxActor } from '@ams/db';
 import { computeUserRating, validateRating, transition, taskMachine, type Actor, type TaskEvent, type TaskGateCtx } from '@ams/domain';
 import { z } from 'zod';
+import { saveUpload, MAX_UPLOAD_BYTES, type StoredFile } from './storage';
 
 type A = Actor & TxActor;
 
@@ -49,18 +50,24 @@ const SubmitInput = z.object({
   links: z.array(z.string().url()).max(20).default([]),
 });
 
-export async function submitTask(actor: A, taskId: string, raw: unknown) {
+export async function submitTask(actor: A, taskId: string, raw: unknown, files: File[] = []) {
   const input = SubmitInput.parse(raw);
+  const real = files.filter((f) => f && f.size > 0);
+  if (real.length > 10) throw new Error('max 10 files');
+  if (real.some((f) => f.size > MAX_UPLOAD_BYTES)) throw new Error('file too large');
   const ctx = await taskCtx(actor.orgId, taskId, actor.id);
   if (ctx.assigneeId !== actor.id) throw new Error('only the assignee can submit');
   const n = (await prisma.taskSubmission.count({ where: { taskId, orgId: actor.orgId } })) + 1;
   // Transition first (gates), then record the submission with its audit row.
   await move(actor, taskId, 'submit', { submissionHasReport: true });
+  const stored: StoredFile[] = [];
+  for (const f of real) stored.push(await saveUpload(actor.orgId, f));
+  const refs = [...input.links, ...stored];
   await prisma.$transaction(async (tx) => {
     const s = await tx.taskSubmission.create({
-      data: { orgId: actor.orgId, taskId, n, submittedBy: actor.id, reportText: input.report, hours: input.hours ?? null, outputRefs: input.links },
+      data: { orgId: actor.orgId, taskId, n, submittedBy: actor.id, reportText: input.report, hours: input.hours ?? null, outputRefs: refs as object[] },
     });
-    await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'task_submission', entityId: s.id, action: 'create', after: { n, hours: input.hours, links: input.links }, ip: actor.ip });
+    await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'task_submission', entityId: s.id, action: 'create', after: { n, hours: input.hours, links: input.links, files: stored.map((f) => ({ name: f.name, sha256: f.sha256 })) }, ip: actor.ip });
   });
 }
 

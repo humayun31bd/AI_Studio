@@ -15,8 +15,11 @@ Last updated 2026-12-13. Only items marked **done** were actually run.
 | Postgres job queue + worker loop, retries, cron | Architecture | done (booted, drained outbox) | `packages/db/src/queue.ts`, `apps/worker` | |
 | AI package: registry, runAgent, Zod repair retry, cost, budget | Prompt 3 / AI layer | done | `packages/ai` | Mock provider without `OPENROUTER_API_KEY` |
 | Stage 1 brief, clarify, quote, e-accept | Stage 1 | done (`pnpm --filter @ams/web e2e:stage1`) | `apps/web/lib/services.ts`, `components/JobDetail.tsx` | Quote print/PDF page done (`/quotes/[id]/print`); attachments upload: missing |
-| Stage 2 tasks/slots, deterministic recommendations, assign/accept, milestones, 24h auto-accept | Stage 2 | partial | services + worker cron | Kanban + capacity board done (`/studio/tasks`); notifications email: missing |
-| Task loop 2a (submit/verify/rate) | 2a | done (typechecked) | `apps/web/lib/tasks.ts`, JobDetail task panel | Start, submit (report/hours/links), verify with 1-5 rating, rework, reject, close; user rating recomputed. File upload waits for S3 |
+| Stage 2 tasks/slots, deterministic recommendations, assign/accept, milestones, 24h auto-accept | Stage 2 | partial | services + worker cron | Kanban + capacity board done (`/studio/tasks`) |
+| Task loop 2a (submit/verify/rate) | 2a | done (`pnpm --filter @ams/web e2e:tasks`) | `apps/web/lib/tasks.ts`, JobDetail task panel | Start, submit (report/hours/links/files), manager verifies with 1-5 rating, rework, reject, close; user rating recomputed |
+| File upload to host server disk | - | done (e2e) | `apps/web/lib/storage.ts`, `/api/v1/files/[...key]` | `UPLOAD_DIR`, `UPLOAD_MAX_MB` |
+| In-app notifications (no email) | - | done (e2e) | `lib/notify.ts`, bell in header, `/notifications`, worker events | slot assigned, submit, rework, verify, reject, overdue verify |
+| Admin settings: server status | - | done (e2e calls serverStatus) | `/admin/server`, `lib/server-status.ts` | CPU, RAM, disk, uploads, DB size, queue/worker |
 | Pricing, royalty, ISBN, rating, back-scheduling | domain | done (tests) | `packages/domain/src` | Royalty rules are open questions |
 | QR redirect + scan log (hashed IP) | QR | done (typechecked) | `apps/web/app/q/[code]/route.ts` | QR image export: missing |
 | Admin panel: users, roles, clients, rate card, audit log | Admin | done (typechecked) | `apps/web/app/[locale]/admin` | ARGG Publishers + author portal removed (out of scope) |

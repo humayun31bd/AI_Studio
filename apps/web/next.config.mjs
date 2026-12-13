@@ -11,6 +11,7 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 const nextConfig = {
   transpilePackages: ['@ams/domain', '@ams/db', '@ams/ai'],
   serverExternalPackages: ['@prisma/client'],
+  experimental: { serverActions: { bodySizeLimit: process.env.UPLOAD_MAX_MB ? `${process.env.UPLOAD_MAX_MB}mb` : '200mb' } },
 };
 
 export default withNextIntl(nextConfig);

@@ -174,7 +174,7 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
           <h2 id="tasks" className="mb-2 font-semibold">{t('job.tasks')}</h2>
           {await Promise.all(
             job.tasks.map(async (task) => (
-              <div key={task.id} className="mb-3">
+              <div key={task.id} id={`task-${task.id}`} className="mb-3 scroll-mt-4">
                 <h3 className="font-semibold">{task.title} <span className="badge">{task.status}</span></h3>
                 <table className="w-full text-sm">
                   <thead><tr className="text-left"><th>{t('job.slot')}</th><th>{t('job.assignee')}</th><th>{t('common.status')}</th><th>{t('common.actions')}</th></tr></thead>
@@ -221,10 +221,11 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
                         <form action={startTaskAction.bind(null, locale, job.id, task.id)}><button className="btn">{t('task.start')}</button></form>
                       )}
                       {isAssignee && task.status === 'in_progress' && (
-                        <form action={submitTaskAction.bind(null, locale, job.id, task.id)} className="grid gap-2 md:grid-cols-4">
+                        <form action={submitTaskAction.bind(null, locale, job.id, task.id)} className="grid gap-2 md:grid-cols-4" encType="multipart/form-data">
                           <label className="md:col-span-4"><span className="label">{t('task.report')}</span><textarea className="input w-full" name="report" required minLength={3} rows={3} /></label>
                           <label><span className="label">{t('task.hours')}</span><input className="input" name="hours" inputMode="decimal" pattern="\d+(\.\d{1,2})?" /></label>
                           <label className="md:col-span-3"><span className="label">{t('task.links')}</span><textarea className="input w-full" name="links" rows={2} /></label>
+                          <label className="md:col-span-4"><span className="label">{t('board.files')}</span><input className="input w-full" type="file" name="files" multiple /></label>
                           <button className="btn md:col-span-4 md:w-fit">{t('task.submit')}</button>
                         </form>
                       )}
@@ -254,7 +255,13 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
                               <li key={s.id} className="border-t pt-1">
                                 <b>#{s.n}</b> {userName(s.submittedBy)} · {s.submittedAt.toISOString().slice(0, 16)} {s.hours ? `· ${s.hours.toString()}h` : ''}
                                 <p className="whitespace-pre-wrap">{s.reportText}</p>
-                                {(s.outputRefs as string[]).map((u) => <a key={u} className="block text-teal-700 underline" href={u} target="_blank" rel="noopener noreferrer">{u}</a>)}
+                                {(s.outputRefs as (string | { kind: 'file'; key: string; name: string; size: number })[]).map((u) =>
+                                  typeof u === 'string' ? (
+                                    <a key={u} className="block text-teal-700 underline" href={u} target="_blank" rel="noopener noreferrer">{u}</a>
+                                  ) : (
+                                    <a key={u.key} className="block text-teal-700 underline" href={`/api/v1/files/${u.key.split('/').map(encodeURIComponent).join('/')}`}>📎 {u.name} ({Math.max(1, Math.round(u.size / 1024))} KB)</a>
+                                  ),
+                                )}
                                 {s.verifications.map((v) => <p key={v.id} className="text-xs text-slate-600">{t('task.decision')}: {v.decision} · {userName(v.verifierId)} {v.comments ? `· ${v.comments}` : ''}</p>)}
                               </li>
                             ))}

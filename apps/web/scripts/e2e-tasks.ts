@@ -32,6 +32,7 @@ async function expectFail(fn: () => Promise<unknown>) {
 }
 
 async function main() {
+  const startedAt = new Date();
   const task = await prisma.task.findFirst({ where: { orgId: ORG, status: 'unassigned' }, include: { assignments: true }, orderBy: { createdAt: 'desc' } });
   assert(task, 'found an unassigned task');
   const slot = task.assignments.find((a) => a.status === 'open')!;
@@ -61,7 +62,16 @@ async function main() {
   assert(t.status === 'rework' && t.reworkCount === 1, 'rework, count 1');
 
   await tasks.startTask(C, task.id);
-  await tasks.submitTask(C, task.id, { report: 'হুক ঠিক করা হয়েছে', hours: '1' });
+  await tasks.submitTask(C, task.id, { report: 'হুক ঠিক করা হয়েছে', hours: '1' }, [new File(['hello reel v2'], 'রিল v2.txt', { type: 'text/plain' })]);
+  const sub2 = await prisma.taskSubmission.findFirstOrThrow({ where: { taskId: task.id, n: 2 } });
+  const fileRef = (sub2.outputRefs as { kind?: string; key: string; sha256: string }[]).find((r) => r.kind === 'file');
+  assert(fileRef, 'file stored with submission');
+  const { openUpload } = await import('../lib/storage');
+  const f = await openUpload(fileRef.key);
+  f.stream.destroy();
+  assert(f.size === 13, `file on disk (${fileRef.key})`);
+  const { resolveKey } = await import('../lib/storage');
+  assert(await expectFail(async () => resolveKey('../../etc/passwd')), 'path traversal refused');
   await tasks.verifyTask(V, task.id, { decision: 'verify', quality: 5, timeliness: 4, communication: 4, comment: 'ভালো' });
   t = await prisma.task.findUniqueOrThrow({ where: { id: task.id } });
   assert(t.status === 'verified' && t.verifiedBy === V.id, 'verified by Report To');
@@ -75,6 +85,11 @@ async function main() {
   assert(u.rating !== null, `creator rating recomputed: ${u.rating}`);
   const audits = await prisma.auditLog.count({ where: { entityId: task.id } });
   assert(audits >= 8, `task audit rows ${audits}`);
+  const notes = await prisma.notification.count({ where: { userId: creator.id, kind: 'task.slot_assigned', createdAt: { gte: startedAt } } });
+  assert(notes >= 1, 'in-app notification on slot assign');
+  const { serverStatus } = await import('../lib/server-status');
+  const st = await serverStatus();
+  assert(st.memory.total > 0 && st.cpu.cores > 0, `server status: cpu ${st.cpu.pct}%, ram ${st.memory.pct}%, disk ${st.disk?.pct}%, db ${st.db.bytes} B, uploads ${st.uploads.files}`);
   console.log('TASK LOOP E2E PASSED');
 }
 

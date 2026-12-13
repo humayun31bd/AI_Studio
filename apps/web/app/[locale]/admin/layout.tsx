@@ -7,6 +7,7 @@ const TABS = [
   ['/clients', 'Clients', 'ক্লায়েন্ট'],
   ['/rates', 'Rate card', 'রেট কার্ড'],
   ['/audit', 'Audit log', 'অডিট লগ'],
+  ['/server', 'Settings: Server status', 'সেটিংস: সার্ভার স্ট্যাটাস'],
 ] as const;
 
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {

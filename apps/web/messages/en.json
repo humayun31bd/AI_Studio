@@ -1,6 +1,6 @@
 {
   "app": { "name": "AI Media Studio", "tagline": "From brief to publish, in five gated stages" },
-  "nav": { "studio": "Studio", "portal": "Client portal", "business": "Business", "admin": "Admin", "logout": "Log out", "login": "Log in", "switchLang": "বাংলা" },
+  "nav": { "studio": "Studio", "portal": "Client portal", "business": "Business", "admin": "Admin", "logout": "Log out", "notifications": "Notifications", "login": "Log in", "switchLang": "বাংলা" },
   "login": { "title": "Log in", "email": "Email", "password": "Password", "submit": "Log in", "error": "Wrong email or password", "demo": "Demo: admin@studio.test / password123" },
   "forbidden": { "title": "Not allowed", "body": "This page is not available for your role.", "home": "Back home" },
   "common": { "empty": "Nothing here yet", "loading": "Loading…", "error": "Something went wrong", "save": "Save", "back": "Back", "actions": "Actions", "status": "Status", "total": "Total", "vat": "VAT", "subtotal": "Subtotal", "qty": "Qty", "unitPrice": "Unit price", "due": "Due", "aiDraft": "AI draft: review before accepting" },
@@ -13,5 +13,5 @@
   "job": { "transitions": "Next steps", "tasks": "Tasks & slots", "milestones": "Milestones", "audit": "History (audit)", "slot": "Slot", "assignee": "Assignee", "recommend": "Recommendations", "assign": "Assign", "open": "Open", "gateFailed": "Gate not passed", "myTasks": "My tasks", "acceptTask": "Accept", "declineTask": "Decline" },
   "portal": { "title": "My jobs", "newBrief": "Send a new brief", "submit": "Submit" },
   "task": { "start": "Start work", "submit": "Submit work", "report": "Work report", "hours": "Hours", "links": "Output links (one per line)", "verify": "Verify", "rework": "Send back for rework", "reject": "Reject", "close": "Close", "comment": "Comment", "quality": "Quality", "timeliness": "Timeliness", "communication": "Communication", "submissions": "Submissions", "reportTo": "Report to", "decision": "Decision" },
-  "board": { "title": "Task board", "capacity": "Capacity this week", "allJobs": "All jobs", "hoursOf": "h of", "printQuote": "Print / save PDF" }
+  "board": { "title": "Task board", "capacity": "Capacity this week", "allJobs": "All jobs", "hoursOf": "h of", "printQuote": "Print / save PDF", "files": "Files", "none": "No notifications", "markAll": "Mark all read" }
 }

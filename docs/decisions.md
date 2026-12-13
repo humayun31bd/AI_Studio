@@ -12,3 +12,7 @@
 | 2026-12-13 | Quote PDF is a print-ready page `/[locale]/quotes/[id]/print`; browser "Save as PDF" makes the file. No server-side PDF job yet | Zero dependencies, Bangla fonts render correctly. A queued server PDF (email attachments) comes with invoices |
 | 2026-12-13 | Task assignee = user holding an accepted slot on the task. First slot accept moves the task unassigned -> assigned -> accepted. Report To = assignee's manager, else the producer who assigned | Tasks have several slots but the 2a machine has one assignee |
 | 2026-12-13 | Capacity board counts estHours (default 4h) of open tasks per slot holder against weeklyHours | Same rule as the assignment recommender |
+| 2026-12-13 | Owner: the assignee's manager reviews (verifies) tasks. Producer who assigned is only a fallback when the user has no manager | Owner decision |
+| 2026-12-13 | Owner: files are uploaded to the host server disk (`UPLOAD_DIR`, default `./uploads`, max `UPLOAD_MAX_MB`=200), not S3. Downloads go through `/api/v1/files/...` with session + org check, staff only | Owner decision; S3 env kept for later |
+| 2026-12-13 | Owner: in-app notifications only (bell + `/notifications`), no email | Owner decision |
+| 2026-12-13 | Admin > Settings: Server status shows CPU, RAM, disk, upload folder size, DB size, queue/worker health, auto refresh 30s | Owner request |
