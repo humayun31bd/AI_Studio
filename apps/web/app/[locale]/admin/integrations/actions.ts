@@ -24,7 +24,7 @@ export async function saveIntegrationsAction(locale: string, fd: FormData) {
   redirect(`/${locale}/admin/integrations?${q}`);
 }
 
-export async function testIntegrationAction(locale: string, group: 'meta' | 'google' | 'tiktok') {
+export async function testIntegrationAction(locale: string, group: 'meta' | 'google' | 'tiktok' | 'ai') {
   await requireAdmin(locale);
   const r = await testGroup(group);
   redirect(`/${locale}/admin/integrations?test=${group}&ok=${r.ok ? 1 : 0}&msg=${encodeURIComponent(r.message.slice(0, 300))}#${group}`);

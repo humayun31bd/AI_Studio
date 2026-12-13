@@ -9,3 +9,4 @@ export * from './schedule';
 export * from './isbn';
 export * from './social';
 export * from './review';
+export * from './production';

@@ -7,7 +7,7 @@ import { encryptJson, decryptJson } from './crypto';
  */
 export interface SettingDef {
   key: string;
-  group: 'general' | 'meta' | 'google' | 'tiktok';
+  group: 'general' | 'meta' | 'google' | 'tiktok' | 'ai';
   labelEn: string;
   labelBn: string;
   secret: boolean;
@@ -27,6 +27,9 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'TIKTOK_CLIENT_KEY', group: 'tiktok', labelEn: 'TikTok Client Key', labelBn: 'টিকটক ক্লায়েন্ট কী', secret: false },
   { key: 'TIKTOK_CLIENT_SECRET', group: 'tiktok', labelEn: 'TikTok Client Secret', labelBn: 'টিকটক ক্লায়েন্ট সিক্রেট', secret: true },
   { key: 'TIKTOK_AUDITED', group: 'tiktok', labelEn: 'App passed TikTok audit (public posts)', labelBn: 'টিকটক অডিট পাস (পাবলিক পোস্ট)', secret: false, kind: 'bool', helpEn: 'Off = posts are private (SELF_ONLY) as TikTok requires for unaudited apps.', helpBn: 'বন্ধ থাকলে পোস্ট প্রাইভেট থাকবে।' },
+  { key: 'OPENROUTER_API_KEY', group: 'ai', labelEn: 'OpenRouter API key (script writer, captions, QA)', labelBn: 'OpenRouter API কী (স্ক্রিপ্ট, ক্যাপশন)', secret: true, helpEn: 'openrouter.ai > Keys. Monthly AI budget still applies.', helpBn: 'openrouter.ai > Keys। মাসিক AI বাজেট প্রযোজ্য।' },
+  { key: 'ELEVENLABS_API_KEY', group: 'ai', labelEn: 'ElevenLabs API key (Bangla voice-over, speech-to-text)', labelBn: 'ElevenLabs API কী (বাংলা ভয়েস, সাবটাইটেল)', secret: true },
+  { key: 'FAL_KEY', group: 'ai', labelEn: 'fal.ai key (AI images)', labelBn: 'fal.ai কী (AI ছবি)', secret: true },
 ];
 
 export const SETTING_KEYS = new Set(SETTING_DEFS.map((d) => d.key));
@@ -80,8 +83,26 @@ export function keyStatus(): 'ok' | 'missing' | 'invalid' {
 export const maskSecret = (v: string) => (v.length <= 4 ? '••••' : `••••••${v.slice(-4)}`);
 
 /** Live credential checks that need no user login. */
-export async function testIntegration(group: 'meta' | 'google' | 'tiktok'): Promise<{ ok: boolean; message: string }> {
+export async function testIntegration(group: 'meta' | 'google' | 'tiktok' | 'ai'): Promise<{ ok: boolean; message: string }> {
   try {
+    if (group === 'ai') {
+      const out: string[] = [];
+      let ok = true;
+      const or = process.env.OPENROUTER_API_KEY;
+      if (or) {
+        const r = await fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${or}` } });
+        ok &&= r.ok;
+        out.push(`OpenRouter ${r.ok ? 'OK' : `HTTP ${r.status}`}`);
+      } else out.push('OpenRouter: not set (mock AI)');
+      const el = process.env.ELEVENLABS_API_KEY;
+      if (el) {
+        const r = await fetch('https://api.elevenlabs.io/v1/voices?page_size=1', { headers: { 'xi-api-key': el } });
+        ok &&= r.ok;
+        out.push(`ElevenLabs ${r.ok ? 'OK' : `HTTP ${r.status}`}`);
+      } else out.push('ElevenLabs: not set');
+      out.push(`fal: ${process.env.FAL_KEY ? (/^[\w-]+:[\w-]+$/.test(process.env.FAL_KEY) ? 'set' : 'set (unusual format, expected id:secret)') : 'not set'}`);
+      return { ok, message: out.join(' · ') };
+    }
     if (group === 'meta') {
       const id = process.env.META_APP_ID, secret = process.env.META_APP_SECRET;
       if (!id || !secret) return { ok: false, message: 'App ID and secret are required' };

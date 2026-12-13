@@ -14,7 +14,7 @@
     "db:seed": "pnpm --filter @ams/db seed"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "esbuild", "@tailwindcss/oxide", "sharp"]
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "esbuild", "@tailwindcss/oxide", "sharp", "ffmpeg-static"]
   },
   "devDependencies": {
     "typescript": "^5.7.2",

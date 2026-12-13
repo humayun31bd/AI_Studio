@@ -5,7 +5,7 @@ import { saveIntegrationsAction, testIntegrationAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-type Group = 'general' | 'meta' | 'google' | 'tiktok';
+type Group = 'general' | 'meta' | 'google' | 'tiktok' | 'ai';
 
 /** Admin > Settings: Social. Every key the social module needs, entered in the UI and stored encrypted. */
 export default async function Integrations({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; error?: string; test?: string; ok?: string; msg?: string }> }) {
@@ -85,6 +85,18 @@ export default async function Integrations({ params, searchParams }: { params: P
         [T('Domain / URL prefix to verify', 'ভেরিফাই করার ডোমেইন / URL prefix'), `${base}/api/v1/media/`],
         [T('Privacy / Terms URL', 'প্রাইভেসি / শর্তাবলি URL'), `${base}/en/privacy  ${base}/en/terms`],
       ],
+    },
+    {
+      id: 'ai',
+      title: T('AI production (scripts, voice, images)', 'AI প্রোডাকশন (স্ক্রিপ্ট, ভয়েস, ছবি)'),
+      ok: !!process.env.OPENROUTER_API_KEY,
+      steps: [
+        ['OpenRouter: openrouter.ai > Keys > Create key. Without it, AI runs in mock mode.', 'OpenRouter: openrouter.ai > Keys > Create key। না দিলে AI মক মোডে চলে।'],
+        ['ElevenLabs: elevenlabs.io > Developers > API keys (needs Text to Speech + Speech to Text access).', 'ElevenLabs: elevenlabs.io > Developers > API keys (TTS + STT অনুমতি)।'],
+        ['fal.ai: fal.ai/dashboard/keys, key looks like id:secret.', 'fal.ai: fal.ai/dashboard/keys, কী দেখতে id:secret।'],
+        ['Video resize and caption burn-in use the bundled ffmpeg, no key needed.', 'ভিডিও রিসাইজ ও ক্যাপশন বার্ন বান্ডেলড ffmpeg দিয়ে হয়, কী লাগে না।'],
+      ],
+      copy: [],
     },
   ];
 
@@ -170,8 +182,8 @@ export default async function Integrations({ params, searchParams }: { params: P
 
       <section className="card flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">{T('Test credentials (after saving)', 'ক্রেডেনশিয়াল টেস্ট (সেভের পর)')}:</span>
-        {(['meta', 'google', 'tiktok'] as const).map((g) => (
-          <form key={g} action={testIntegrationAction.bind(null, locale, g)}><button className="btn-ghost">{g === 'meta' ? 'Meta' : g === 'google' ? 'Google' : 'TikTok'}</button></form>
+        {(['meta', 'google', 'tiktok', 'ai'] as const).map((g) => (
+          <form key={g} action={testIntegrationAction.bind(null, locale, g)}><button className="btn-ghost">{g === 'meta' ? 'Meta' : g === 'google' ? 'Google' : g === 'tiktok' ? 'TikTok' : 'AI'}</button></form>
         ))}
         <span className="text-xs text-slate-500">{T('Connect accounts per client in Studio > Social > Accounts.', 'ক্লায়েন্ট অনুযায়ী অ্যাকাউন্ট যুক্ত করুন: স্টুডিও > সোশ্যাল > অ্যাকাউন্ট।')}</span>
       </section>
