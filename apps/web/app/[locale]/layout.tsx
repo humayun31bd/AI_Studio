@@ -28,7 +28,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale}>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only">Skip to content</a>
-        <header className="border-b border-slate-200 bg-white">
+        <header className="border-b border-slate-200 bg-white print:hidden">
           <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3" aria-label="Main">
             <Link href={`/${locale}`} className="mr-4 font-semibold text-teal-800">{ta('name')}</Link>
             {areas.map((a) => (

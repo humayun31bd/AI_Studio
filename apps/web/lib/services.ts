@@ -11,6 +11,7 @@ import {
 } from '@ams/domain';
 import { z } from 'zod';
 import { enqueue } from './queue';
+import { claimTaskOnSlotAccept } from './tasks';
 
 type A = Actor & TxActor;
 
@@ -220,16 +221,19 @@ export async function assignSlot(actor: A, assignmentId: string, userId: string)
     const a = await tx.taskAssignment.findFirstOrThrow({ where: { id: assignmentId, orgId: actor.orgId } });
     await tx.user.findFirstOrThrow({ where: { id: userId, orgId: actor.orgId } });
     const after = await tx.taskAssignment.update({ where: { id: a.id }, data: { userId, status: 'assigned', assignedAt: new Date() } });
+    await tx.task.updateMany({ where: { id: a.taskId, orgId: actor.orgId, assignedBy: null }, data: { assignedBy: actor.id } });
     await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'task_assignment', entityId: a.id, action: 'assign', before: { userId: a.userId }, after: { userId }, ip: actor.ip });
     return after;
   });
 }
 
 export async function respondAssignment(actor: A, assignmentId: string, accept: boolean, reason?: string) {
-  return prisma.$transaction(async (tx) => {
+  const taskId = await prisma.$transaction(async (tx) => {
     const a = await tx.taskAssignment.findFirstOrThrow({ where: { id: assignmentId, orgId: actor.orgId, userId: actor.id } });
     const data = accept ? { status: 'accepted' } : { status: 'open', userId: null, declineReason: reason ?? '' };
     await tx.taskAssignment.update({ where: { id: a.id }, data });
     await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'task_assignment', entityId: a.id, action: accept ? 'accept' : 'decline', before: { status: a.status }, after: data, ip: actor.ip });
+    return a.taskId;
   });
+  if (accept) await claimTaskOnSlotAccept(actor, taskId);
 }

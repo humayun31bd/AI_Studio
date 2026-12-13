@@ -12,6 +12,10 @@ import {
   clarifyAction,
   questionAction,
   respondAction,
+  startTaskAction,
+  submitTaskAction,
+  verifyTaskAction,
+  closeTaskAction,
   transitionAction,
 } from '@/app/[locale]/actions';
 
@@ -28,7 +32,7 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
   const t = await getTranslations();
   const job = await prisma.job.findFirst({
     where: { id: jobId, orgId: actor.orgId, ...(area === 'portal' ? { clientId: actor.clientId ?? '__none__' } : {}) },
-    include: { tasks: { include: { assignments: true } }, milestones: { orderBy: { dueAt: 'asc' } } },
+    include: { tasks: { include: { assignments: true, submissions: { orderBy: { n: 'desc' }, include: { verifications: true } }, ratings: true } }, milestones: { orderBy: { dueAt: 'asc' } } },
   });
   if (!job) notFound();
   const brief = job.briefId
@@ -139,7 +143,7 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
 
       {quote && (
         <section className="card" aria-labelledby="quote">
-          <h2 id="quote" className="mb-2 font-semibold">{t('quote.title')} v{quote.version}</h2>
+          <h2 id="quote" className="mb-2 font-semibold">{t('quote.title')} v{quote.version} <a className="btn-ghost ml-2 text-sm font-normal" href={`/${locale}/quotes/${quote.id}/print`} target="_blank" rel="noopener">{t('board.printQuote')}</a></h2>
           <table className="w-full text-sm">
             <thead><tr className="text-left"><th>#</th><th>{t('common.qty')}</th><th>{t('common.unitPrice')}</th><th>{t('common.vat')}</th><th className="text-right">{t('common.total')}</th></tr></thead>
             <tbody>
@@ -205,6 +209,61 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
                     )}
                   </tbody>
                 </table>
+                {area === 'studio' && (() => {
+                  const accepted = task.assignments.filter((a) => a.userId && a.status === 'accepted');
+                  const isAssignee = accepted.some((a) => a.userId === actor.id);
+                  const isVerifier = !!task.reportToId && (task.reportToId === actor.id || users.find((u) => u.id === task.reportToId)?.reportToId === actor.id);
+                  const last = task.submissions[0];
+                  return (
+                    <div className="mt-2 space-y-2 rounded border border-slate-200 p-2 text-sm">
+                      <p className="text-xs text-slate-500">{t('task.reportTo')}: {userName(task.reportToId)} · rework {task.reworkCount}</p>
+                      {isAssignee && ['accepted', 'rework'].includes(task.status) && (
+                        <form action={startTaskAction.bind(null, locale, job.id, task.id)}><button className="btn">{t('task.start')}</button></form>
+                      )}
+                      {isAssignee && task.status === 'in_progress' && (
+                        <form action={submitTaskAction.bind(null, locale, job.id, task.id)} className="grid gap-2 md:grid-cols-4">
+                          <label className="md:col-span-4"><span className="label">{t('task.report')}</span><textarea className="input w-full" name="report" required minLength={3} rows={3} /></label>
+                          <label><span className="label">{t('task.hours')}</span><input className="input" name="hours" inputMode="decimal" pattern="\d+(\.\d{1,2})?" /></label>
+                          <label className="md:col-span-3"><span className="label">{t('task.links')}</span><textarea className="input w-full" name="links" rows={2} /></label>
+                          <button className="btn md:col-span-4 md:w-fit">{t('task.submit')}</button>
+                        </form>
+                      )}
+                      {isVerifier && task.status === 'submitted' && (
+                        <form action={verifyTaskAction.bind(null, locale, job.id, task.id)} className="grid gap-2 md:grid-cols-4">
+                          {(['quality', 'timeliness', 'communication'] as const).map((k) => (
+                            <label key={k}><span className="label">{t(`task.${k}`)}</span>
+                              <select className="input" name={k} defaultValue=""><option value="">-</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                            </label>
+                          ))}
+                          <label className="md:col-span-4"><span className="label">{t('task.comment')}</span><textarea className="input w-full" name="comment" rows={2} /></label>
+                          <div className="flex flex-wrap gap-2 md:col-span-4">
+                            <button className="btn" name="decision" value="verify">{t('task.verify')}</button>
+                            <button className="btn-ghost" name="decision" value="rework">{t('task.rework')}</button>
+                            <button className="btn-ghost" name="decision" value="reject">{t('task.reject')}</button>
+                          </div>
+                        </form>
+                      )}
+                      {isVerifier && task.status === 'verified' && (
+                        <form action={closeTaskAction.bind(null, locale, job.id, task.id)}><button className="btn-ghost">{t('task.close')}</button></form>
+                      )}
+                      {last && (
+                        <details>
+                          <summary className="cursor-pointer">{t('task.submissions')} ({task.submissions.length})</summary>
+                          <ul className="mt-1 space-y-1">
+                            {task.submissions.map((s) => (
+                              <li key={s.id} className="border-t pt-1">
+                                <b>#{s.n}</b> {userName(s.submittedBy)} · {s.submittedAt.toISOString().slice(0, 16)} {s.hours ? `· ${s.hours.toString()}h` : ''}
+                                <p className="whitespace-pre-wrap">{s.reportText}</p>
+                                {(s.outputRefs as string[]).map((u) => <a key={u} className="block text-teal-700 underline" href={u} target="_blank" rel="noopener noreferrer">{u}</a>)}
+                                {s.verifications.map((v) => <p key={v.id} className="text-xs text-slate-600">{t('task.decision')}: {v.decision} · {userName(v.verifierId)} {v.comments ? `· ${v.comments}` : ''}</p>)}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )),
           )}

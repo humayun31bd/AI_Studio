@@ -1,6 +1,6 @@
 # Build status
 
-Last updated 2026-12-10. Only items marked **done** were actually run.
+Last updated 2026-12-13. Only items marked **done** were actually run.
 
 | Feature | Spec section | Status | Paths | Notes |
 | --- | --- | --- | --- | --- |
@@ -14,12 +14,18 @@ Last updated 2026-12-10. Only items marked **done** were actually run.
 | Seed (idempotent, runs twice) | Prompt 2 | done | `packages/db/prisma/seed.ts` | 12 users, password `password123` |
 | Postgres job queue + worker loop, retries, cron | Architecture | done (booted, drained outbox) | `packages/db/src/queue.ts`, `apps/worker` | |
 | AI package: registry, runAgent, Zod repair retry, cost, budget | Prompt 3 / AI layer | done | `packages/ai` | Mock provider without `OPENROUTER_API_KEY` |
-| Stage 1 brief, clarify, quote, e-accept | Stage 1 | done (`pnpm --filter @ams/web e2e:stage1`) | `apps/web/lib/services.ts`, `components/JobDetail.tsx` | Quote PDF and attachments upload: missing |
-| Stage 2 tasks/slots, deterministic recommendations, assign/accept, milestones, 24h auto-accept | Stage 2 | partial | services + worker cron | Capacity board, kanban per job, notifications email: missing |
-| Task loop 2a (submit/verify/rate) | 2a | partial | domain machine + rating calc + reminders cron | UI + submission tables wiring: missing |
+| Stage 1 brief, clarify, quote, e-accept | Stage 1 | done (`pnpm --filter @ams/web e2e:stage1`) | `apps/web/lib/services.ts`, `components/JobDetail.tsx` | Quote print/PDF page done (`/quotes/[id]/print`); attachments upload: missing |
+| Stage 2 tasks/slots, deterministic recommendations, assign/accept, milestones, 24h auto-accept | Stage 2 | partial | services + worker cron | Kanban + capacity board done (`/studio/tasks`); notifications email: missing |
+| Task loop 2a (submit/verify/rate) | 2a | done (typechecked) | `apps/web/lib/tasks.ts`, JobDetail task panel | Start, submit (report/hours/links), verify with 1-5 rating, rework, reject, close; user rating recomputed. File upload waits for S3 |
 | Pricing, royalty, ISBN, rating, back-scheduling | domain | done (tests) | `packages/domain/src` | Royalty rules are open questions |
 | QR redirect + scan log (hashed IP) | QR | done (typechecked) | `apps/web/app/q/[code]/route.ts` | QR image export: missing |
-| Stages 3-5, channels, payments, Publishers proposal/proof/orders | Prompts 5-10 | missing | | Next sessions |
+| Admin panel: users, roles, clients, rate card, audit log | Admin | done (typechecked) | `apps/web/app/[locale]/admin` | ARGG Publishers + author portal removed (out of scope) |
+| Demo seed (25 rows) | - | done | `packages/db/prisma/seed-demo.ts` | |
+| VPS deploy (pm2) | - | done | `ecosystem.config.cjs`, `scripts/` | |
+| Business module: services, orders, income, expenses, P&L, employee claims | Business | done (typechecked) | `apps/web/app/[locale]/business`, migration `0002_business` | |
+| ElevenLabs voice studio (TTS + STT) | AI production | done (typechecked) | `packages/ai/src/elevenlabs.ts`, `/studio/voice`, `/api/v1/voice` | Needs `ELEVENLABS_API_KEY` |
+| Feature roadmap | - | done | `docs/features-roadmap.md` | Build order source |
+| Stages 3-5, channels (social), payments | Prompts 5-10 | missing | | See roadmap build order |
 
 ## How to run
 

@@ -11,5 +11,7 @@
   },
   "quote": { "title": "কোটেশন", "accept": "কোটেশন গ্রহণ করুন", "signer": "আপনার পূর্ণ নাম", "agree": "আমি এই কোটেশন ও শর্তাবলী ইলেকট্রনিকভাবে গ্রহণ করছি", "accepted": "গ্রহণ করেছেন", "validUntil": "মেয়াদ" },
   "job": { "transitions": "পরবর্তী ধাপ", "tasks": "টাস্ক ও স্লট", "milestones": "মাইলফলক", "audit": "ইতিহাস (অডিট)", "slot": "স্লট", "assignee": "দায়িত্বপ্রাপ্ত", "recommend": "সুপারিশ", "assign": "বরাদ্দ", "open": "খালি", "gateFailed": "গেট পাস হয়নি", "myTasks": "আমার টাস্ক", "acceptTask": "গ্রহণ", "declineTask": "প্রত্যাখ্যান" },
-  "portal": { "title": "আমার কাজ", "newBrief": "নতুন ব্রিফ পাঠান", "submit": "জমা দিন" }
+  "portal": { "title": "আমার কাজ", "newBrief": "নতুন ব্রিফ পাঠান", "submit": "জমা দিন" },
+  "task": { "start": "কাজ শুরু", "submit": "কাজ জমা দিন", "report": "কাজের রিপোর্ট", "hours": "ঘণ্টা", "links": "আউটপুট লিংক (প্রতি লাইনে একটি)", "verify": "যাচাই করুন", "rework": "পুনরায় কাজে ফেরত", "reject": "বাতিল", "close": "বন্ধ করুন", "comment": "মন্তব্য", "quality": "মান", "timeliness": "সময়ানুবর্তিতা", "communication": "যোগাযোগ", "submissions": "জমা", "reportTo": "রিপোর্ট টু", "decision": "সিদ্ধান্ত" },
+  "board": { "title": "টাস্ক বোর্ড", "capacity": "এই সপ্তাহের সক্ষমতা", "allJobs": "সব কাজ", "hoursOf": "ঘণ্টা /", "printQuote": "প্রিন্ট / PDF সেভ" }
 }

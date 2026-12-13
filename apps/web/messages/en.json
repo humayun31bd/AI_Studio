@@ -11,5 +11,7 @@
   },
   "quote": { "title": "Quotation", "accept": "Accept quotation", "signer": "Your full name", "agree": "I accept this quotation and its terms electronically", "accepted": "Accepted by", "validUntil": "Valid until" },
   "job": { "transitions": "Next steps", "tasks": "Tasks & slots", "milestones": "Milestones", "audit": "History (audit)", "slot": "Slot", "assignee": "Assignee", "recommend": "Recommendations", "assign": "Assign", "open": "Open", "gateFailed": "Gate not passed", "myTasks": "My tasks", "acceptTask": "Accept", "declineTask": "Decline" },
-  "portal": { "title": "My jobs", "newBrief": "Send a new brief", "submit": "Submit" }
+  "portal": { "title": "My jobs", "newBrief": "Send a new brief", "submit": "Submit" },
+  "task": { "start": "Start work", "submit": "Submit work", "report": "Work report", "hours": "Hours", "links": "Output links (one per line)", "verify": "Verify", "rework": "Send back for rework", "reject": "Reject", "close": "Close", "comment": "Comment", "quality": "Quality", "timeliness": "Timeliness", "communication": "Communication", "submissions": "Submissions", "reportTo": "Report to", "decision": "Decision" },
+  "board": { "title": "Task board", "capacity": "Capacity this week", "allJobs": "All jobs", "hoursOf": "h of", "printQuote": "Print / save PDF" }
 }

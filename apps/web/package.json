@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "e2e:stage1": "tsx --env-file=../../.env scripts/e2e-stage1.ts"
+    "e2e:stage1": "tsx --env-file=../../.env scripts/e2e-stage1.ts",
+    "e2e:tasks": "tsx --env-file=../../.env scripts/e2e-tasks.ts"
   },
   "dependencies": {
     "@ams/ai": "workspace:*",

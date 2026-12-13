@@ -9,3 +9,6 @@
 | 2026-12-10 | Local dev can use a native PostgreSQL instead of docker-compose | Docker not installed on dev machine |
 | 2026-12-10 | Redis/BullMQ removed (owner request). Jobs live in `queue_jobs`, claimed with `FOR UPDATE SKIP LOCKED`, retries with exponential backoff, cron via dedupe keys | One less service to run; Postgres is enough at this scale |
 | 2026-12-10 | Job row is created with the brief (stage=brief) so it has a code from day one; `quote.accepted` moves it to assignment | Spec says accept creates the job; this keeps one entity through all stages |
+| 2026-12-13 | Quote PDF is a print-ready page `/[locale]/quotes/[id]/print`; browser "Save as PDF" makes the file. No server-side PDF job yet | Zero dependencies, Bangla fonts render correctly. A queued server PDF (email attachments) comes with invoices |
+| 2026-12-13 | Task assignee = user holding an accepted slot on the task. First slot accept moves the task unassigned -> assigned -> accepted. Report To = assignee's manager, else the producer who assigned | Tasks have several slots but the 2a machine has one assignee |
+| 2026-12-13 | Capacity board counts estHours (default 4h) of open tasks per slot holder against weeklyHours | Same rule as the assignment recommender |
