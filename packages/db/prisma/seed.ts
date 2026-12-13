@@ -47,16 +47,9 @@ async function main() {
   ];
   for (const k of kits) await db.brandKit.upsert({ where: { id: k.id }, update: k, create: { ...k, orgId: ORG, logoKeys: [] } });
 
-  // Authors
-  const authors = [
-    { id: id(300), nameBn: 'রাশেদা খাতুন', nameEn: 'Rasheda Khatun', email: 'rasheda@example.com' },
-    { id: id(301), nameBn: 'তানভীর আহমেদ', nameEn: 'Tanvir Ahmed', email: 'tanvir@example.com' },
-  ];
-  for (const a of authors) await db.author.upsert({ where: { id: a.id }, update: a, create: { ...a, orgId: ORG } });
-
-  // 12 users across roles (password for all: password123)
+  // 11 users across roles (password for all: password123)
   const hash = await bcrypt.hash('password123', 10);
-  const users: { n: number; name: string; email: string; role: string; skills?: string[]; reportTo?: number; clientId?: string; authorId?: string }[] = [
+  const users: { n: number; name: string; email: string; role: string; skills?: string[]; reportTo?: number; clientId?: string }[] = [
     { n: 400, name: 'Admin', email: 'admin@studio.test', role: 'admin' },
     { n: 401, name: 'Nusrat (AM)', email: 'am@studio.test', role: 'account_manager', reportTo: 400 },
     { n: 402, name: 'Farhan (Producer)', email: 'producer@studio.test', role: 'producer', reportTo: 400 },
@@ -68,7 +61,6 @@ async function main() {
     { n: 408, name: 'Tamim (Social)', email: 'social@studio.test', role: 'publisher', reportTo: 401 },
     { n: 409, name: 'Kamal (Finance)', email: 'finance@studio.test', role: 'finance', reportTo: 400 },
     { n: 410, name: 'Sobuj Client', email: 'client@sobujfoods.test', role: 'client', clientId: id(200) },
-    { n: 411, name: 'Rasheda Khatun', email: 'author@argg.test', role: 'author', authorId: id(300) },
   ];
   for (const u of users) {
     const data = {
@@ -78,7 +70,6 @@ async function main() {
       skillTags: u.skills ?? [],
       languages: ['bn', 'en'],
       clientId: u.clientId ?? null,
-      authorId: u.authorId ?? null,
       hourlyCost: u.skills ? '600.00' : null,
     };
     await db.user.upsert({ where: { id: id(u.n) }, update: data, create: { id: id(u.n), orgId: ORG, ...data } });
@@ -101,7 +92,6 @@ async function main() {
     { kind: 'article', format: 'blog', nameBn: 'আর্টিকেল / ব্লগ', nameEn: 'Article / blog', unitPrice: '4000.00' },
     { kind: 'podcast', format: 'audio', nameBn: 'পডকাস্ট', nameEn: 'Podcast episode', unitPrice: '12000.00' },
     { kind: 'ad', format: 'creative', nameBn: 'অ্যাড ক্রিয়েটিভ', nameEn: 'Ad creative', unitPrice: '5000.00' },
-    { kind: 'trailer', format: '16:9', nameBn: 'বুক ট্রেলার', nameEn: 'Book trailer', unitPrice: '15000.00' },
   ];
   for (const [i, r] of rates.entries()) {
     await db.rateCard.upsert({
@@ -111,52 +101,8 @@ async function main() {
     });
   }
 
-  // Books + SKUs
-  const books = [
-    { n: 600, titleBn: 'নদীর নাম মধুমতী', titleEn: 'A River Named Madhumati', genre: 'fiction', pageCount: 240, authorId: id(300), status: 'published' },
-    { n: 601, titleBn: 'শিশুদের বিজ্ঞান', titleEn: 'Science for Children', genre: 'children', pageCount: 96, authorId: id(301), status: 'published' },
-    { n: 602, titleBn: 'ডিজিটাল বাংলাদেশের গল্প', titleEn: 'Stories of Digital Bangladesh', genre: 'nonfiction', pageCount: 320, authorId: id(300), status: 'in_production' },
-  ];
-  for (const b of books) {
-    const { n, authorId, ...data } = b;
-    await db.book.upsert({ where: { id: id(n) }, update: data, create: { id: id(n), orgId: ORG, language: 'bn', ...data } });
-    await db.bookContributor.upsert({ where: { id: id(n + 50) }, update: {}, create: { id: id(n + 50), orgId: ORG, bookId: id(n), authorId, role: 'author' } });
-    const skus = [
-      { format: 'paperback', priceMrp: '400.00', stockQty: 200 },
-      { format: 'ebook', priceMrp: '200.00', stockQty: 0 },
-    ];
-    for (const s of skus) {
-      await db.bookSku.upsert({
-        where: { bookId_format: { bookId: id(n), format: s.format } },
-        update: {},
-        create: { orgId: ORG, bookId: id(n), ...s, reorderLevel: s.format === 'paperback' ? 30 : 0 },
-      });
-    }
-  }
-
-  // Contract (royalty rules are placeholders pending open question)
-  await db.contract.upsert({
-    where: { id: id(700) },
-    update: {},
-    create: {
-      id: id(700),
-      orgId: ORG,
-      bookId: id(600),
-      authorId: id(300),
-      model: 'royalty',
-      royaltyRules: [
-        { format: 'paperback', basis: 'mrp', pct: '10' },
-        { format: 'ebook', basis: 'net_receipts', pct: '25' },
-      ],
-      advance: '5000.00',
-      advanceRemaining: '5000.00',
-      term: '5 years',
-      signedAt: new Date('2026-06-01'),
-    },
-  });
-
-  const counts = await Promise.all([db.user.count(), db.role.count(), db.book.count(), db.bookSku.count(), db.rateCard.count()]);
-  console.log(`seed ok: users=${counts[0]} roles=${counts[1]} books=${counts[2]} skus=${counts[3]} rates=${counts[4]}`);
+  const counts = await Promise.all([db.user.count(), db.role.count(), db.rateCard.count()]);
+  console.log(`seed ok: users=${counts[0]} roles=${counts[1]} rates=${counts[2]}`);
 }
 
 main()

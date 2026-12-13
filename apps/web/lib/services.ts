@@ -18,7 +18,7 @@ export const BriefInput = z.object({
   clientId: z.string().uuid(),
   brandId: z.string().uuid().optional().nullable(),
   title: z.string().min(2).max(200),
-  jobType: z.enum(['video', 'reel', 'social', 'article', 'podcast', 'ad', 'trailer', 'book_kit']),
+  jobType: z.enum(['video', 'reel', 'social', 'article', 'podcast', 'ad']),
   objective: z.enum(['awareness', 'sales', 'leads', 'education']).optional(),
   audience: z.string().max(2000).optional(),
   languages: z.array(z.enum(['bn', 'en'])).min(1),

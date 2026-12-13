@@ -24,7 +24,7 @@ export async function BriefForm({ locale, area, orgId, fixedClientId }: { locale
       <div className="md:col-span-2"><label className="label" htmlFor="title">{t('title')}</label><input className="input" id="title" name="title" required minLength={2} /></div>
       <div>
         <label className="label" htmlFor="jobType">{t('jobType')}</label>
-        <select className="input" id="jobType" name="jobType">{['reel', 'video', 'social', 'article', 'podcast', 'ad', 'trailer', 'book_kit'].map((k) => <option key={k}>{k}</option>)}</select>
+        <select className="input" id="jobType" name="jobType">{['reel', 'video', 'social', 'article', 'podcast', 'ad'].map((k) => <option key={k}>{k}</option>)}</select>
       </div>
       <div>
         <label className="label" htmlFor="objective">{t('objective')}</label>

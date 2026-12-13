@@ -4,7 +4,7 @@ import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { auth, signOut } from '@/auth';
-import { areasFor } from '@ams/domain';
+import { navAreas } from '@/lib/areas';
 import { locales, type Locale } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const t = await getTranslations('nav');
   const ta = await getTranslations('app');
   const session = await auth();
-  const areas = session?.user ? areasFor({ id: session.user.id, orgId: session.user.orgId, roles: session.user.roles }) : [];
+  const areas = session?.user ? navAreas({ id: session.user.id, orgId: session.user.orgId, roles: session.user.roles }) : [];
   const other = locale === 'bn' ? 'en' : 'bn';
 
   return (
