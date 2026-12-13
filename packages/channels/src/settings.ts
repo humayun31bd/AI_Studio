@@ -7,7 +7,7 @@ import { encryptJson, decryptJson } from './crypto';
  */
 export interface SettingDef {
   key: string;
-  group: 'general' | 'meta' | 'google' | 'tiktok' | 'ai';
+  group: 'general' | 'meta' | 'google' | 'tiktok' | 'ai' | 'messaging';
   labelEn: string;
   labelBn: string;
   secret: boolean;
@@ -30,6 +30,9 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'OPENROUTER_API_KEY', group: 'ai', labelEn: 'OpenRouter API key (script writer, captions, QA)', labelBn: 'OpenRouter API কী (স্ক্রিপ্ট, ক্যাপশন)', secret: true, helpEn: 'openrouter.ai > Keys. Monthly AI budget still applies.', helpBn: 'openrouter.ai > Keys। মাসিক AI বাজেট প্রযোজ্য।' },
   { key: 'ELEVENLABS_API_KEY', group: 'ai', labelEn: 'ElevenLabs API key (Bangla voice-over, speech-to-text)', labelBn: 'ElevenLabs API কী (বাংলা ভয়েস, সাবটাইটেল)', secret: true },
   { key: 'FAL_KEY', group: 'ai', labelEn: 'fal.ai key (AI images)', labelBn: 'fal.ai কী (AI ছবি)', secret: true },
+  { key: 'META_WEBHOOK_VERIFY_TOKEN', group: 'messaging', labelEn: 'Meta webhook verify token (any random text you choose)', labelBn: 'Meta webhook ভেরিফাই টোকেন (নিজের বানানো যেকোনো লেখা)', secret: true, helpEn: 'Used for Facebook, Instagram and WhatsApp webhooks. Webhook payloads are verified with the Meta App Secret.', helpBn: 'ফেসবুক, ইনস্টাগ্রাম ও WhatsApp webhook এর জন্য।' },
+  { key: 'WHATSAPP_TOKEN', group: 'messaging', labelEn: 'WhatsApp Cloud API permanent token (system user)', labelBn: 'WhatsApp Cloud API স্থায়ী টোকেন', secret: true },
+  { key: 'TELEGRAM_BOT_TOKEN', group: 'messaging', labelEn: 'Telegram bot token (from @BotFather)', labelBn: 'টেলিগ্রাম বট টোকেন (@BotFather)', secret: true },
 ];
 
 export const SETTING_KEYS = new Set(SETTING_DEFS.map((d) => d.key));

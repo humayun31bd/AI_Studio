@@ -1230,3 +1230,110 @@ model Expense {
   @@index([orgId, employeeId])
   @@map("expenses")
 }
+
+// ------------------------------------------------------------------ Inbox (roadmap step 4)
+
+/// One conversation: a comment thread under a post, or a DM / WhatsApp chat with one customer.
+model InboxThread {
+  id               String    @id @default(uuid()) @db.Uuid
+  orgId            String    @map("org_id") @db.Uuid
+  clientId         String?   @map("client_id") @db.Uuid
+  channelAccountId String    @map("channel_account_id") @db.Uuid
+  provider         String
+  kind             String // comment, dm
+  threadKey        String    @map("thread_key")
+  replyTo          String    @map("reply_to")
+  postExternalId   String?   @map("post_external_id")
+  contactId        String    @map("contact_id")
+  contactName      String?   @map("contact_name")
+  contactHandle    String?   @map("contact_handle")
+  status           String    @default("open") // open, pending, closed
+  priority         String    @default("normal")
+  tags             String[]  @default([])
+  assigneeId       String?   @map("assignee_id") @db.Uuid
+  unread           Int       @default(0)
+  preview          String    @default("")
+  firstInboundAt   DateTime? @map("first_inbound_at")
+  firstResponseAt  DateTime? @map("first_response_at")
+  lastInboundAt    DateTime? @map("last_inbound_at")
+  lastMessageAt    DateTime  @default(now()) @map("last_message_at")
+  aiDraft          String?   @map("ai_draft")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  messages         InboxMessage[]
+  @@unique([channelAccountId, threadKey])
+  @@index([orgId, status, lastMessageAt])
+  @@index([orgId, assigneeId, status])
+  @@map("inbox_threads")
+}
+
+model InboxMessage {
+  id          String      @id @default(uuid()) @db.Uuid
+  orgId       String      @map("org_id") @db.Uuid
+  threadId    String      @map("thread_id") @db.Uuid
+  thread      InboxThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  direction   String // in, out, note
+  externalId  String?     @map("external_id")
+  body        String
+  attachments Json        @default("[]")
+  authorId    String?     @map("author_id") @db.Uuid
+  status      String      @default("received") // received, queued, sent, failed, note
+  error       String?
+  aiDrafted   Boolean     @default(false) @map("ai_drafted")
+  at          DateTime    @default(now())
+  createdAt   DateTime    @default(now()) @map("created_at")
+  @@unique([threadId, externalId])
+  @@index([threadId, at])
+  @@map("inbox_messages")
+}
+
+/// Saved replies (canned responses), optionally per client.
+model ReplyTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  clientId  String?  @map("client_id") @db.Uuid
+  title     String
+  body      String
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([orgId, clientId])
+  @@map("reply_templates")
+}
+
+/// Monthly client report: numbers frozen at generation, AI summary edited by staff, published to portal.
+model ClientReport {
+  id          String    @id @default(uuid()) @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  month       String // YYYY-MM
+  status      String    @default("draft") // draft, published
+  data        Json
+  summaryBn   String    @default("") @map("summary_bn")
+  summaryEn   String    @default("") @map("summary_en")
+  highlights  Json      @default("{}")
+  aiRunId     String?   @map("ai_run_id") @db.Uuid
+  publishedAt DateTime? @map("published_at")
+  publishedBy String?   @map("published_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  @@unique([clientId, month])
+  @@map("client_reports")
+}
+
+/// Staff Telegram link (bot commands; notifications forwarded only if the user opts in).
+model TelegramLink {
+  id            String    @id @default(uuid()) @db.Uuid
+  orgId         String    @map("org_id") @db.Uuid
+  userId        String    @unique @map("user_id") @db.Uuid
+  chatId        String?   @unique @map("chat_id")
+  username      String?
+  code          String?   @unique
+  codeExpiresAt DateTime? @map("code_expires_at")
+  notify        Boolean   @default(false)
+  state         Json      @default("{}")
+  linkedAt      DateTime? @map("linked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  @@map("telegram_links")
+}

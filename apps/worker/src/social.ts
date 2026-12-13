@@ -36,7 +36,7 @@ export async function dispatchDuePosts(now = new Date()) {
   return { posts: due.length, jobs };
 }
 
-async function loadTokens(acc: { id: string; provider: string; externalId: string; tokensEnc: string }) {
+export async function loadTokens(acc: { id: string; provider: string; externalId: string; tokensEnc: string }) {
   await applySettings(prisma); // admin-entered app keys (30s cache)
   const provider = PROVIDERS[acc.provider as Network];
   let tokens = decryptJson<Tokens>(acc.tokensEnc);

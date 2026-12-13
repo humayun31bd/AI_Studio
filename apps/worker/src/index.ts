@@ -5,12 +5,31 @@ import { aiProcessor, cronProcessor, eventProcessor, type AiJobData, type Domain
 import { publishPublication, pullMetrics } from './social';
 import { applySettings } from '@ams/channels';
 import { runRender } from './production';
+import { applyStatuses, generateReport, ingestEvents, sendQueued } from './inbox';
+import type { InboundEvent } from '@ams/channels';
 import { log } from './log';
 
 export interface WorkJob<T = unknown> {
   id: string;
   name: string;
   data: T;
+  attempts?: number;
+  maxAttempts?: number;
+}
+
+async function inboxJob(j: WorkJob<any>) {
+  switch (j.name) {
+    case 'ingest':
+      return ingestEvents((j.data.events as InboundEvent[]).map((e) => ({ ...e, at: new Date(e.at) })));
+    case 'statuses':
+      return applyStatuses(j.data.body);
+    case 'send':
+      return sendQueued(j.data.messageId, j.attempts ?? 1, j.maxAttempts ?? 3);
+    case 'report':
+      return generateReport(j.data.orgId, j.data.clientId, j.data.month, { by: j.data.by });
+    default:
+      throw new Error(`unknown inbox job ${j.name}`);
+  }
 }
 
 const HANDLERS: Partial<Record<QueueName, (j: WorkJob<any>) => Promise<unknown>>> = {
@@ -21,6 +40,7 @@ const HANDLERS: Partial<Record<QueueName, (j: WorkJob<any>) => Promise<unknown>>
   publish: (j: WorkJob<{ publicationId: string }>) => publishPublication(j.data.publicationId),
   metrics: (j: WorkJob<{ publicationId: string }>) => pullMetrics(j.data.publicationId),
   render: (j: WorkJob<{ renderJobId: string }>) => runRender(j.data.renderJobId),
+  inbox: inboxJob,
 };
 const QUEUES = Object.keys(HANDLERS) as QueueName[];
 
@@ -31,6 +51,9 @@ const SCHEDULES: { name: string; everyMs: number }[] = [
   { name: 'recompute-ratings', everyMs: 24 * 3600_000 },
   { name: 'social-due', everyMs: 60_000 },
   { name: 'social-metrics', everyMs: 3 * 3600_000 },
+  { name: 'inbox-youtube', everyMs: 10 * 60_000 },
+  { name: 'monthly-reports', everyMs: 6 * 3600_000 },
+  { name: 'telegram-forward', everyMs: 60_000 },
 ];
 
 async function scheduleCron() {
@@ -60,7 +83,7 @@ async function loop(queues: QueueName[], limit: number, withOutbox: boolean) {
           // keep the lock fresh so long renders are not reclaimed after 10 min
           const beat = setInterval(() => prisma.queueJob.update({ where: { id: j.id }, data: { lockedAt: new Date() } }).catch(() => null), 120_000);
           try {
-            const res = await HANDLERS[j.queue as QueueName]!({ id: j.id, name: j.name, data: j.data });
+            const res = await HANDLERS[j.queue as QueueName]!({ id: j.id, name: j.name, data: j.data, attempts: j.attempts, maxAttempts: j.max_attempts });
             await completeJob(prisma, j.id, res);
           } catch (err) {
             log.error({ queue: j.queue, id: j.id, err: (err as Error).message }, 'job failed');

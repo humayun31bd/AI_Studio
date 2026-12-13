@@ -13,6 +13,7 @@ export default async function StudioBoard({ params }: { params: Promise<{ locale
   const jobs = await prisma.job.findMany({ where: { orgId: actor.orgId }, orderBy: { createdAt: 'desc' }, take: 200 });
   const clients = await prisma.client.findMany({ where: { orgId: actor.orgId } });
   const budget = await budgetStatus(prisma, actor.orgId);
+  const openThreads = actor.clientId ? 0 : await prisma.inboxThread.count({ where: { orgId: actor.orgId, status: 'open' } });
   const cname = (id: string | null) => {
     const c = clients.find((x) => x.id === id);
     return c ? (locale === 'bn' ? c.nameBn : c.nameEn) : '-';
@@ -23,6 +24,9 @@ export default async function StudioBoard({ params }: { params: Promise<{ locale
         <h1 className="text-2xl font-semibold">{t('studio.title')}</h1>
         <Link className="btn" href={`/${locale}/studio/briefs/new`}>{t('studio.newBrief')}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/social`}>{locale === 'bn' ? 'সোশ্যাল' : 'Social'}</Link>
+        <Link className="btn-ghost" href={`/${locale}/studio/inbox`}>{locale === 'bn' ? 'ইনবক্স' : 'Inbox'}{openThreads > 0 && <span className="badge ml-1 bg-blue-600 text-white">{openThreads}</span>}</Link>
+        <Link className="btn-ghost" href={`/${locale}/studio/reports`}>{locale === 'bn' ? 'রিপোর্ট' : 'Reports'}</Link>
+        <Link className="btn-ghost" href={`/${locale}/studio/telegram`}>Telegram</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/tasks`}>{t('board.title')}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/voice`}>{locale === 'bn' ? 'AI ভয়েস' : 'AI Voice'}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/expenses`}>{locale === 'bn' ? 'আমার খরচ' : 'My expenses'}</Link>

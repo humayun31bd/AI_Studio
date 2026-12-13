@@ -7,7 +7,7 @@ import { defaultProvider, MockProvider, modelForTier, type LlmProvider } from '.
 export const aiDemoMode = () => process.env.AI_MOCK === '1' && !process.env.OPENROUTER_API_KEY;
 
 function demoOutput(key: AgentKey, input: Record<string, unknown>): unknown {
-  const bn = String(input.language ?? input.target ?? 'bn').startsWith('bn');
+  const bn = String(input.language ?? input.target ?? 'bn').startsWith('bn') && !/^[\x00-\x7F]*$/.test(String(input.conversation ?? 'অ'));
   const blocks = [
     { scene: 'Hook', vo: bn ? 'এই ঈদে নতুন কিছু খুঁজছেন?' : 'Looking for something new this Eid?', on_screen: bn ? 'ঈদ কালেকশন' : 'Eid collection', broll: 'product close-up', duration_s: 3 },
     { scene: 'Offer', vo: bn ? 'সব পণ্যে ২০% ছাড়, শুধু এই সপ্তাহে।' : '20% off everything, this week only.', on_screen: '20% OFF', broll: 'store shelf', duration_s: 4 },
@@ -20,6 +20,10 @@ function demoOutput(key: AgentKey, input: Record<string, unknown>): unknown {
       return { blocks: (input.blocks as unknown[]) ?? blocks, cultural_notes: ['demo mode: text unchanged'] };
     case 'caption_writer':
       return { title: 'Demo title', description: 'Demo description', hashtags: ['#demo'], first_comment: '' };
+    case 'reply_drafter':
+      return { reply: bn ? 'আপনাকে ধন্যবাদ! বিস্তারিত জানতে আমাদের ইনবক্সে মেসেজ করুন।' : 'Thank you! Please message us for details.', language: bn ? 'bn' : 'en', needs_human: false };
+    case 'performance_summariser':
+      return { summary_bn: 'এই মাসের পারফরম্যান্সের সারসংক্ষেপ (ডেমো)।', summary_en: 'Summary of this month (demo).', wins: ['demo win'], issues: [], next_actions: ['demo next step'] };
     default:
       throw new Error(`no demo output for ${key}; set OPENROUTER_API_KEY`);
   }

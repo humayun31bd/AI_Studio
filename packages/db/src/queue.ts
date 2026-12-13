@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
-export type QueueName = 'health' | 'events' | 'ai' | 'render' | 'publish' | 'metrics' | 'pdf' | 'notify' | 'cron';
+export type QueueName = 'health' | 'events' | 'ai' | 'render' | 'publish' | 'metrics' | 'pdf' | 'notify' | 'cron' | 'inbox';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 

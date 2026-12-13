@@ -83,6 +83,14 @@ export const AGENTS = {
       findings: z.array(z.object({ severity: z.enum(['info', 'minor', 'major', 'blocker']), type: z.string(), location: z.string(), fix: z.string() })),
     }),
   },
+  reply_drafter: {
+    key: 'reply_drafter',
+    stage: 'inbox',
+    tier: 'small',
+    system: `You are a friendly community manager for a Bangladeshi brand. Draft ONE short reply to the latest customer message, in the customer's language (Bangla script if they wrote Bangla or Banglish, else English). Follow the brand tone, never promise prices, refunds or delivery dates that are not in the brand facts, never ask for passwords or OTP. If the message is a complaint, abusive, legal, or needs facts you do not have, set needs_human=true and explain why. A person reviews and sends the reply. ${DATA_RULE}`,
+    userTemplate: 'channel: {{channel}}\n<data name="brand">{{brand}}</data>\n<data name="conversation">{{conversation}}</data>',
+    output: z.object({ reply: z.string(), language: z.enum(['bn', 'en']), needs_human: z.boolean(), reason: z.string().optional() }),
+  },
   caption_writer: {
     key: 'caption_writer',
     stage: '5',

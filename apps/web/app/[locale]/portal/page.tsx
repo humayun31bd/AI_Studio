@@ -10,12 +10,18 @@ export default async function Portal({ params }: { params: Promise<{ locale: str
   const t = await getTranslations();
   const jobs = actor.clientId ? await prisma.job.findMany({ where: { orgId: actor.orgId, clientId: actor.clientId }, orderBy: { createdAt: 'desc' } }) : [];
   const waiting = actor.clientId ? await prisma.socialPost.count({ where: { orgId: actor.orgId, clientId: actor.clientId, status: 'client_review' } }) : 0;
+  const reports = actor.clientId ? await prisma.clientReport.count({ where: { orgId: actor.orgId, clientId: actor.clientId, status: 'published' } }) : 0;
   return (
     <div className="space-y-6">
       {actor.clientId && (
         <Link href={`/${locale}/portal/social`} className={`card block hover:ring-2 hover:ring-teal-600 ${waiting ? 'border-purple-300 bg-purple-50' : ''}`}>
           <b>{locale === 'bn' ? 'সোশ্যাল পোস্ট' : 'Social posts'}</b>
           {waiting > 0 && <span className="badge ml-2 bg-purple-200 text-purple-900">{locale === 'bn' ? `${waiting}টি অনুমোদনের অপেক্ষায়` : `${waiting} waiting for approval`}</span>}
+        </Link>
+      )}
+      {actor.clientId && reports > 0 && (
+        <Link href={`/${locale}/portal/reports`} className="card block hover:ring-2 hover:ring-teal-600">
+          <b>{locale === 'bn' ? 'মাসিক রিপোর্ট' : 'Monthly reports'}</b> <span className="badge ml-2">{reports}</span>
         </Link>
       )}
       <section>

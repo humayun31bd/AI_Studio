@@ -1,5 +1,6 @@
 import { prisma, writeAudit } from '@ams/db';
-import { SETTING_DEFS, SETTING_KEYS, applySettings, encodeSetting, decodeSetting, maskSecret, testIntegration, keyStatus } from '@ams/channels';
+import { SETTING_DEFS, SETTING_KEYS, applySettings, encodeSetting, decodeSetting, maskSecret, testIntegration, keyStatus, telegramConfigured, telegramMe, telegramSetWebhook, appUrl } from '@ams/channels';
+import { telegramSecret } from './telegram';
 import type { SessionActor } from './session';
 
 /** Load admin-entered integration keys into process.env (30s cache). */
@@ -84,9 +85,23 @@ export async function saveSettings(actor: SessionActor, values: Record<string, s
   return changed;
 }
 
-export async function testGroup(group: 'meta' | 'google' | 'tiktok' | 'ai') {
+export async function testGroup(group: 'meta' | 'google' | 'tiktok' | 'ai' | 'telegram') {
+  if (group === 'telegram') return testTelegram();
   await loadIntegrations(true);
   return testIntegration(group);
 }
 
 export { SETTING_DEFS, SETTING_KEYS, keyStatus };
+
+/** Telegram: verify the bot token and register our webhook with the secret header. */
+export async function testTelegram(): Promise<{ ok: boolean; message: string }> {
+  await loadIntegrations(true);
+  if (!telegramConfigured()) return { ok: false, message: 'TELEGRAM_BOT_TOKEN not set' };
+  try {
+    const me = await telegramMe();
+    await telegramSetWebhook(`${appUrl()}/api/v1/webhooks/telegram`, telegramSecret());
+    return { ok: true, message: `@${me.username} webhook set` };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+}

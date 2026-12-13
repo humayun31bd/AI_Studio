@@ -5,7 +5,7 @@ import { saveIntegrationsAction, testIntegrationAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-type Group = 'general' | 'meta' | 'google' | 'tiktok' | 'ai';
+type Group = 'general' | 'meta' | 'google' | 'tiktok' | 'ai' | 'messaging';
 
 /** Admin > Settings: Social. Every key the social module needs, entered in the UI and stored encrypted. */
 export default async function Integrations({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; error?: string; test?: string; ok?: string; msg?: string }> }) {
@@ -99,6 +99,21 @@ export default async function Integrations({ params, searchParams }: { params: P
       ],
       copy: [],
     },
+    {
+      id: 'messaging',
+      title: T('Inbox + Telegram bot', 'ইনবক্স + টেলিগ্রাম বট'),
+      ok: !!process.env.META_WEBHOOK_VERIFY_TOKEN || !!process.env.TELEGRAM_BOT_TOKEN,
+      where: 'https://t.me/BotFather',
+      steps: [
+        ['Meta webhook: make up any long random verify token, save it here, then use it with the callback URL below in the Meta app > Webhooks.', 'Meta webhook: যেকোনো লম্বা র‍্যান্ডম verify token বানিয়ে এখানে সেভ করুন, তারপর Meta অ্যাপ > Webhooks এ নিচের URL সহ দিন।'],
+        ['WhatsApp: Meta app > WhatsApp > API Setup, create a permanent System User token and paste it here. Add numbers in Studio > Inbox > Settings.', 'WhatsApp: Meta অ্যাপ > WhatsApp > API Setup থেকে স্থায়ী System User token এখানে দিন। নম্বর যোগ করুন স্টুডিও > ইনবক্স > সেটিংসে।'],
+        ['Telegram: talk to @BotFather, /newbot, paste the token here, save, then press "Telegram" in the test row below to register the webhook.', 'টেলিগ্রাম: @BotFather এ /newbot করে টোকেন এখানে দিন, সেভ করে নিচে "Telegram" টেস্ট চাপুন, webhook রেজিস্টার হবে।'],
+      ],
+      copy: [
+        ['Meta / WhatsApp callback URL', `${base}/api/v1/webhooks/meta`],
+        ['Telegram webhook', `${base}/api/v1/webhooks/telegram`],
+      ],
+    },
   ];
 
   const field = (key: string) => {
@@ -183,8 +198,8 @@ export default async function Integrations({ params, searchParams }: { params: P
 
       <section className="card flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">{T('Test credentials (after saving)', 'ক্রেডেনশিয়াল টেস্ট (সেভের পর)')}:</span>
-        {(['meta', 'google', 'tiktok', 'ai'] as const).map((g) => (
-          <form key={g} action={testIntegrationAction.bind(null, locale, g)}><button className="btn-ghost">{g === 'meta' ? 'Meta' : g === 'google' ? 'Google' : g === 'tiktok' ? 'TikTok' : 'AI'}</button></form>
+        {(['meta', 'google', 'tiktok', 'ai', 'telegram'] as const).map((g) => (
+          <form key={g} action={testIntegrationAction.bind(null, locale, g)}><button className="btn-ghost">{g === 'meta' ? 'Meta' : g === 'google' ? 'Google' : g === 'tiktok' ? 'TikTok' : g === 'ai' ? 'AI' : 'Telegram'}</button></form>
         ))}
         <span className="text-xs text-slate-500">{T('Connect accounts per client in Studio > Social > Accounts.', 'ক্লায়েন্ট অনুযায়ী অ্যাকাউন্ট যুক্ত করুন: স্টুডিও > সোশ্যাল > অ্যাকাউন্ট।')}</span>
       </section>

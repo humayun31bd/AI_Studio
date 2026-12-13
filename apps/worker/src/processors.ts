@@ -9,6 +9,7 @@ import { computeUserRating, verificationEscalation } from '@ams/domain';
 import { log } from './log';
 import { dispatchDuePosts, scheduleMetrics } from './social';
 import { saveAiScriptVersion } from './production';
+import { applyReportSummary, forwardToTelegram, monthlyReports, pollYouTube } from './inbox';
 
 const SYSTEM = (orgId: string) => ({ id: 'system', orgId, roles: ['system' as const] });
 
@@ -39,6 +40,11 @@ export async function aiProcessor(job: Job<AiJobData>) {
     const v = await saveAiScriptVersion(d.orgId, d.entityId, d.runId, output as never, lang);
     return { runId: d.runId, scriptVersionId: v.id };
   }
+  if (d.agent === 'reply_drafter' && d.entity === 'inbox_thread' && d.entityId) {
+    const o = output as { reply: string; needs_human: boolean; reason?: string };
+    await prisma.inboxThread.update({ where: { id: d.entityId }, data: { aiDraft: o.needs_human ? `⚠ ${o.reason ?? 'needs a person'}\n${o.reply}` : o.reply } });
+  }
+  if (d.agent === 'performance_summariser' && d.entity === 'client_report' && d.entityId) await applyReportSummary(d.entityId, output as never);
   return { runId: d.runId };
 }
 
@@ -143,6 +149,12 @@ export async function cronProcessor(job: Job) {
       return dispatchDuePosts();
     case 'social-metrics':
       return scheduleMetrics();
+    case 'inbox-youtube':
+      return pollYouTube();
+    case 'monthly-reports':
+      return monthlyReports();
+    case 'telegram-forward':
+      return forwardToTelegram();
     default:
       log.warn({ name: job.name }, 'unknown cron job');
   }
