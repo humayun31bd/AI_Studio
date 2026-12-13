@@ -20,6 +20,7 @@ Last updated 2026-12-13. Only items marked **done** were actually run.
 | File upload to host server disk | - | done (e2e) | `apps/web/lib/storage.ts`, `/api/v1/files/[...key]` | `UPLOAD_DIR`, `UPLOAD_MAX_MB` |
 | In-app notifications (no email) | - | done (e2e) | `lib/notify.ts`, bell in header, `/notifications`, worker events | slot assigned, submit, rework, verify, reject, overdue verify |
 | Admin settings: server status | - | done (e2e calls serverStatus) | `/admin/server`, `lib/server-status.ts` | CPU, RAM, disk, uploads, DB size, queue/worker |
+| Admin settings: Social integrations | - | done (unit + e2e:social) | `/admin/integrations`, `lib/integrations.ts`, `packages/channels/src/settings.ts`, migration `0004_integration_settings` | Meta/Google/TikTok app keys, APP_URL, TikTok audit flag entered in UI, encrypted, live in 30s; redirect URIs, scopes, setup steps, credential test buttons; public `/privacy` + `/terms` for app review |
 | Pricing, royalty, ISBN, rating, back-scheduling | domain | done (tests) | `packages/domain/src` | Royalty rules are open questions |
 | QR redirect + scan log (hashed IP) | QR | done (typechecked) | `apps/web/app/q/[code]/route.ts` | QR image export: missing |
 | Admin panel: users, roles, clients, rate card, audit log | Admin | done (typechecked) | `apps/web/app/[locale]/admin` | ARGG Publishers + author portal removed (out of scope) |

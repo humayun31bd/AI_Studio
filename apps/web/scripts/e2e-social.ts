@@ -8,6 +8,7 @@
 import { prisma } from '@ams/db';
 import type { Role } from '@ams/domain';
 import * as social from '../lib/social';
+import * as integ from '../lib/integrations';
 import { dispatchDuePosts, publishPublication, scheduleMetrics, pullMetrics } from '../../worker/src/social';
 
 const ORG = '00000000-0000-4000-8000-000000000001';
@@ -119,6 +120,24 @@ async function main() {
   p = await prisma.socialPost.findUniqueOrThrow({ where: { id: bad.id } });
   const ok = await prisma.publication.count({ where: { postId: bad.id, status: 'published' } });
   assert(p.status === 'scheduled' && ok === 1, 'retry reschedules only the failed target, published one kept');
+
+  // admin settings: save encrypted, override env, keep secret on empty, audit without values, clear
+  const ADMIN_U = await prisma.user.findFirstOrThrow({ where: { orgId: ORG, roles: { some: { role: { rbac: 'admin' } } } } });
+  const ADMIN = { id: ADMIN_U.id, orgId: ORG, roles: ['admin' as const], ip: '10.0.0.1' };
+  assert(await expectFail(() => integ.saveSettings(AM as never, { META_APP_ID: 'x' }, [])), 'non-admin cannot change settings');
+  await integ.saveSettings(ADMIN as never, { META_APP_ID: '1111', META_APP_SECRET: 'topsecret-e2e-9999', META_GRAPH_VERSION: 'v23.0' }, []);
+  const row = await prisma.integrationSetting.findUniqueOrThrow({ where: { key: 'META_APP_SECRET' } });
+  assert(!row.valueEnc.includes('topsecret'), 'secret stored encrypted');
+  assert(process.env.META_APP_SECRET === 'topsecret-e2e-9999', 'saved value active without restart');
+  await integ.saveSettings(ADMIN as never, { META_APP_ID: '2222', META_APP_SECRET: '' }, []);
+  assert(process.env.META_APP_SECRET === 'topsecret-e2e-9999' && process.env.META_APP_ID === '2222', 'empty secret keeps old value');
+  const view = await integ.settingsView();
+  assert(view.find((x) => x.key === 'META_APP_SECRET')!.display.endsWith('9999') && !view.find((x) => x.key === 'META_APP_SECRET')!.display.includes('topsecret'), 'secret masked in view');
+  const aud = await prisma.auditLog.findFirstOrThrow({ where: { orgId: ORG, entity: 'integration_settings' }, orderBy: { createdAt: 'desc' } });
+  assert(!JSON.stringify(aud.after).includes('topsecret'), 'audit lists keys, not values');
+  assert(await expectFail(() => integ.saveSettings(ADMIN as never, { META_GRAPH_VERSION: 'latest' }, [])), 'bad graph version rejected');
+  await integ.saveSettings(ADMIN as never, {}, ['META_APP_ID', 'META_APP_SECRET', 'META_GRAPH_VERSION']);
+  assert(!(await prisma.integrationSetting.findUnique({ where: { key: 'META_APP_SECRET' } })), 'cleared settings removed');
 
   console.log('\nSOCIAL E2E PASSED');
 }

@@ -1,6 +1,7 @@
 import { prisma } from '@ams/db';
 import { oauthConfigured, tiktokAudited, appUrl } from '@ams/channels';
 import { requireActor } from '@/lib/session';
+import { loadIntegrations } from '@/lib/integrations';
 import { NET_COLOR, NET_LABEL } from '@/components/social/ui';
 import { addAccountAction, disconnectAction } from '../actions';
 
@@ -18,6 +19,7 @@ export default async function Accounts({ params, searchParams }: { params: Promi
     prisma.channelAccount.findMany({ where: { orgId: actor.orgId, status: { not: 'disconnected' } }, orderBy: [{ provider: 'asc' }, { name: 'asc' }] }),
   ]);
   const client = sp.client && clients.some((c) => c.id === sp.client) ? sp.client : clients[0]?.id;
+  await loadIntegrations();
   const oc = oauthConfigured();
   const isAdmin = actor.roles.includes('admin');
   const connect = (p: 'meta' | 'google' | 'tiktok', label: string, ok: boolean, envHint: string) =>
@@ -43,14 +45,17 @@ export default async function Accounts({ params, searchParams }: { params: Promi
           <button className="btn-ghost">OK</button>
         </form>
         <div className="flex flex-wrap gap-2">
-          {connect('meta', T('Connect Facebook + Instagram', 'ফেসবুক + ইনস্টাগ্রাম যুক্ত করুন'), oc.meta, 'Set META_APP_ID and META_APP_SECRET')}
-          {connect('google', T('Connect YouTube', 'ইউটিউব যুক্ত করুন'), oc.google, 'Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET')}
-          {connect('tiktok', T('Connect TikTok', 'টিকটক যুক্ত করুন'), oc.tiktok, 'Set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET')}
+          {connect('meta', T('Connect Facebook + Instagram', 'ফেসবুক + ইনস্টাগ্রাম যুক্ত করুন'), oc.meta, 'Admin > Settings: Social')}
+          {connect('google', T('Connect YouTube', 'ইউটিউব যুক্ত করুন'), oc.google, 'Admin > Settings: Social')}
+          {connect('tiktok', T('Connect TikTok', 'টিকটক যুক্ত করুন'), oc.tiktok, 'Admin > Settings: Social')}
         </div>
+        {isAdmin && (!oc.meta || !oc.google || !oc.tiktok) && (
+          <p className="text-sm"><a className="text-teal-700 underline" href={`/${locale}/admin/integrations`}>{T('Enter app keys in Admin > Settings: Social', 'অ্যাপ কী দিন: অ্যাডমিন > সেটিংস: সোশ্যাল')} →</a></p>
+        )}
         <ul className="text-xs text-slate-600">
           <li>{T('Instagram must be a Business or Creator account linked to a Facebook Page. Personal Facebook profiles cannot be posted to by API.', 'ইনস্টাগ্রাম অবশ্যই বিজনেস/ক্রিয়েটর অ্যাকাউন্ট ও ফেসবুক পেজের সাথে যুক্ত হতে হবে। ব্যক্তিগত ফেসবুক প্রোফাইলে API দিয়ে পোস্ট করা যায় না।')}</li>
           <li>{T('OAuth redirect URIs to register:', 'OAuth রিডাইরেক্ট URI:')} <code>{appUrl()}/api/v1/social/callback/meta</code>, <code>…/google</code>, <code>…/tiktok</code></li>
-          {!tiktokAudited() && <li>{T('TikTok app not audited yet: posts go out as private (SELF_ONLY). Set TIKTOK_AUDITED=1 after approval.', 'টিকটক অ্যাপ অডিট হয়নি: পোস্ট প্রাইভেট যাবে। অনুমোদনের পর TIKTOK_AUDITED=1 দিন।')}</li>}
+          {!tiktokAudited() && <li>{T('TikTok app not audited yet: posts go out as private (SELF_ONLY). Tick "passed audit" in Admin > Settings: Social after approval.', 'টিকটক অ্যাপ অডিট হয়নি: পোস্ট প্রাইভেট যাবে। অনুমোদনের পর সেটিংসে "অডিট পাস" টিক দিন।')}</li>}
         </ul>
       </section>
 

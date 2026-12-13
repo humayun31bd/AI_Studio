@@ -220,6 +220,15 @@ model Notification {
   @@map("notifications")
 }
 
+/// Server-wide integration keys entered in Admin > Settings (AES-GCM encrypted, overrides .env).
+model IntegrationSetting {
+  key       String   @id
+  valueEnc  String   @map("value_enc")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("integration_settings")
+}
+
 // ------------------------------------------------------------------ Brief
 
 model Brief {

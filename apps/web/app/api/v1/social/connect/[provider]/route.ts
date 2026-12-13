@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { metaAuthUrl, googleAuthUrl, tiktokAuthUrl, signState, appUrl, oauthConfigured } from '@ams/channels';
 import { getActor } from '@/lib/session';
+import { loadIntegrations } from '@/lib/integrations';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +14,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   const { provider } = await params;
   if (!(provider in AUTH)) return new Response('unknown provider', { status: 404 });
   const p = provider as keyof typeof AUTH;
-  if (!oauthConfigured()[p]) return new Response(`${p} app keys are not set on the server`, { status: 400 });
+  await loadIntegrations();
+  if (!oauthConfigured()[p]) return new Response(`${p} app keys are not set: Admin > Settings: Social`, { status: 400 });
   const url = new URL(req.url);
   const client = url.searchParams.get('client') ?? '';
   const locale = url.searchParams.get('locale') === 'en' ? 'en' : 'bn';

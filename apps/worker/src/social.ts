@@ -1,6 +1,6 @@
 import { prisma, transitionEntity, writeAudit, enqueueJob } from '@ams/db';
 import type { Network } from '@ams/domain';
-import { PROVIDERS, PermanentError, decryptJson, encryptJson, signMediaKey, resolveKey, appUrl, type Tokens, type PublishMedia } from '@ams/channels';
+import { PROVIDERS, PermanentError, decryptJson, encryptJson, signMediaKey, resolveKey, appUrl, applySettings, type Tokens, type PublishMedia } from '@ams/channels';
 import { log } from './log';
 
 const SYSTEM = (orgId: string) => ({ id: 'system', orgId, roles: ['system' as const] });
@@ -37,6 +37,7 @@ export async function dispatchDuePosts(now = new Date()) {
 }
 
 async function loadTokens(acc: { id: string; provider: string; externalId: string; tokensEnc: string }) {
+  await applySettings(prisma); // admin-entered app keys (30s cache)
   const provider = PROVIDERS[acc.provider as Network];
   let tokens = decryptJson<Tokens>(acc.tokensEnc);
   if (provider.refresh) {

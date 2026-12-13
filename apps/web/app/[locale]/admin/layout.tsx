@@ -8,6 +8,7 @@ const TABS = [
   ['/rates', 'Rate card', 'রেট কার্ড'],
   ['/audit', 'Audit log', 'অডিট লগ'],
   ['/server', 'Settings: Server status', 'সেটিংস: সার্ভার স্ট্যাটাস'],
+  ['/integrations', 'Settings: Social', 'সেটিংস: সোশ্যাল'],
 ] as const;
 
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {

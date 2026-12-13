@@ -6,9 +6,11 @@ import { PermanentError, type AccountRef, type ChannelProvider, type Metrics, ty
  * Tokens: { accessToken: <page token>, pageId, igUserId? }. Page tokens from a
  * long-lived user token do not expire while the user keeps the app.
  */
-export const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v23.0';
-const G = () => `https://graph.facebook.com/${GRAPH_VERSION}`;
-const GV = () => `https://graph-video.facebook.com/${GRAPH_VERSION}`;
+/** Read at call time so admin Settings changes apply without restart. */
+export const graphVersion = () => process.env.META_GRAPH_VERSION || 'v23.0';
+export const GRAPH_VERSION = 'v23.0';
+const G = () => `https://graph.facebook.com/${graphVersion()}`;
+const GV = () => `https://graph-video.facebook.com/${graphVersion()}`;
 
 async function firstComment(objectId: string, token: string, msg?: string): Promise<string[]> {
   if (!msg?.trim()) return [];
@@ -165,7 +167,7 @@ export const META_SCOPES = [
 ];
 
 export function metaAuthUrl(redirectUri: string, state: string) {
-  const u = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
+  const u = new URL(`https://www.facebook.com/${graphVersion()}/dialog/oauth`);
   u.searchParams.set('client_id', process.env.META_APP_ID ?? '');
   u.searchParams.set('redirect_uri', redirectUri);
   u.searchParams.set('state', state);

@@ -8,10 +8,11 @@ import { testChannel } from './test-channel';
 export * from './types';
 export * from './crypto';
 export * from './storage';
+export * from './settings';
 export { http } from './http';
-export { facebook, instagram, instagramPublishingUsage, metaAuthUrl, metaExchange, META_SCOPES, GRAPH_VERSION, type DiscoveredAccount } from './meta';
-export { youtube, googleAuthUrl, googleExchange } from './youtube';
-export { tiktok, tiktokAuthUrl, tiktokExchange, tiktokAudited, chunkPlan } from './tiktok';
+export { facebook, instagram, instagramPublishingUsage, metaAuthUrl, metaExchange, META_SCOPES, GRAPH_VERSION, graphVersion, type DiscoveredAccount } from './meta';
+export { youtube, googleAuthUrl, googleExchange, YT_SCOPES } from './youtube';
+export { tiktok, tiktokAuthUrl, tiktokExchange, tiktokAudited, chunkPlan, TT_SCOPES } from './tiktok';
 export { testChannel } from './test-channel';
 
 export const PROVIDERS: Record<Network, ChannelProvider> = { facebook, instagram, youtube, tiktok, test: testChannel };

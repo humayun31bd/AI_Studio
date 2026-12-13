@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { metaExchange, googleExchange, tiktokExchange, verifyState, appUrl } from '@ams/channels';
 import { getActor } from '@/lib/session';
 import { saveDiscovered } from '@/lib/social';
+import { loadIntegrations } from '@/lib/integrations';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +11,7 @@ const EXCHANGE = { meta: metaExchange, google: googleExchange, tiktok: tiktokExc
 /** OAuth callback: exchange code, store encrypted tokens for every discovered page/channel. */
 export async function GET(req: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
+  await loadIntegrations();
   const url = new URL(req.url);
   const state = verifyState(url.searchParams.get('state') ?? '');
   const locale = state?.locale === 'en' ? 'en' : 'bn';
