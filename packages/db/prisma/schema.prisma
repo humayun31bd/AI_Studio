@@ -1234,6 +1234,11 @@ model Expense {
   order       SalesOrder? @relation(fields: [orderId], references: [id])
   status      String      @default("approved") // pending, approved, rejected, paid
   reviewedBy  String?     @map("reviewed_by") @db.Uuid
+  /// receipts / vouchers on host disk: [{ kind:'file', key, name, size, type, sha256 }]
+  receipts    Json        @default("[]")
+  /// reviewer note, required when rejecting
+  note        String?
+  paidAt      DateTime?   @map("paid_at")
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
   createdBy   String?     @map("created_by") @db.Uuid

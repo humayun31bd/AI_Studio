@@ -11,6 +11,8 @@ import { buildNav } from '@/lib/nav';
 import { Sidebar } from '@/components/Sidebar';
 import { ThemeToggle, themeBootScript } from '@/components/ThemeToggle';
 import { Icon } from '@/components/Icon';
+import { ActionError } from '@/components/ActionError';
+import { Suspense } from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +73,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
               </div>
             </header>
             <NextIntlClientProvider messages={messages}>
-              <main id="main" className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-7 sm:px-6 lg:px-8">{children}</main>
+              <main id="main" className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-7 sm:px-6 lg:px-8"><Suspense fallback={null}><ActionError bn={bn} /></Suspense>{children}</main>
             </NextIntlClientProvider>
           </div>
         </div>

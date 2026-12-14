@@ -73,13 +73,13 @@ export async function runPayroll(by: By, month: string, opts: { status?: 'paid' 
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Pick a month');
   const [y, m] = month.split('-').map(Number);
   const from = new Date(Date.UTC(y!, m! - 1, 1)), to = new Date(Date.UTC(y!, m!, 0));
-  const staff = await prisma.user.findMany({ where: { orgId: by.orgId, deletedAt: null, clientId: null, authorId: null, monthlySalary: { gt: 0 } } });
+  const staff = await prisma.user.findMany({ where: { orgId: by.orgId, deletedAt: null, clientId: null, authorId: null, monthlySalary: { gt: 0 }, OR: [{ joinedOn: null }, { joinedOn: { lte: to } }] } });
   const done = await prisma.expense.findMany({ where: { orgId: by.orgId, category: 'salary', status: { not: 'rejected' }, date: { gte: from, lte: to }, employeeId: { in: staff.map((u) => u.id) } }, select: { employeeId: true } });
   const skip = new Set(done.map((d) => d.employeeId));
   const todo = staff.filter((u) => !skip.has(u.id));
   if (todo.length)
     await prisma.expense.createMany({
-      data: todo.map((u) => ({ orgId: by.orgId, date: to, category: 'salary', description: `Salary ${month}`, amount: u.monthlySalary!, employeeId: u.id, status: opts.status ?? 'paid', reviewedBy: by.id, createdBy: by.id, method: opts.method || null })),
+      data: todo.map((u) => ({ orgId: by.orgId, date: to, category: 'salary', description: `Salary ${month}`, amount: u.monthlySalary!, employeeId: u.id, status: opts.status ?? 'paid', paidAt: (opts.status ?? 'paid') === 'paid' ? new Date() : null, reviewedBy: by.id, createdBy: by.id, method: opts.method || null })),
     });
   await audit(by, by.orgId, 'payroll', { month, created: todo.length, skipped: skip.size });
   return { created: todo.length, skipped: skip.size, total: todo.reduce((t, u) => t + Number(u.monthlySalary), 0) };

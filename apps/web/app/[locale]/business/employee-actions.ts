@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import * as emp from '@/lib/employees';
+import { orBack } from '@/lib/action';
 import { requireBiz } from './guard';
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -14,25 +15,28 @@ const refresh = () => revalidatePath('/[locale]/business', 'layout');
 
 export async function createEmployee(fd: FormData) {
   const a = await requireBiz();
-  await emp.createEmployee(a, input(fd), { email: s(fd, 'email'), password: s(fd, 'password'), roleId: s(fd, 'roleId') });
+  await orBack(() => emp.createEmployee(a, input(fd), { email: s(fd, 'email'), password: s(fd, 'password'), roleId: s(fd, 'roleId') }));
   refresh();
 }
 
 export async function updateEmployee(fd: FormData) {
   const a = await requireBiz();
-  await emp.updateEmployee(a, s(fd, 'id'), input(fd));
+  await orBack(() => emp.updateEmployee(a, s(fd, 'id'), input(fd)));
   refresh();
 }
 
 export async function toggleEmployee(fd: FormData) {
   const a = await requireBiz();
-  await emp.toggleEmployee(a, s(fd, 'id'));
+  await orBack(() => emp.toggleEmployee(a, s(fd, 'id')));
   refresh();
 }
 
 export async function runPayroll(fd: FormData) {
   const a = await requireBiz();
-  const r = await emp.runPayroll(a, s(fd, 'month'), { status: s(fd, 'status') === 'approved' ? 'approved' : 'paid', method: s(fd, 'method') });
+  let r = { created: 0, skipped: 0 };
+  await orBack(async () => {
+    r = await emp.runPayroll(a, s(fd, 'month'), { status: s(fd, 'status') === 'approved' ? 'approved' : 'paid', method: s(fd, 'method') });
+  });
   refresh();
   redirect(`?payroll=${r.created}-${r.skipped}`);
 }

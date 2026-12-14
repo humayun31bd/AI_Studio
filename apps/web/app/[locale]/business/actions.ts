@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@ams/db';
 import { getActor } from '@/lib/session';
+import * as ex from '@/lib/expenses';
+import { orBack } from '@/lib/action';
 import { requireBiz } from './guard';
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -108,46 +110,86 @@ export async function deletePayment(fd: FormData) {
 }
 
 /* ---------------- expenses ---------------- */
+const expenseInput = (fd: FormData): ex.ExpenseInput => ({
+  date: s(fd, 'date') ? day(s(fd, 'date')) : null,
+  category: s(fd, 'category') || 'other',
+  description: s(fd, 'description') || s(fd, 'category'),
+  amount: num(fd, 'amount'),
+  method: s(fd, 'method') || null,
+  ref: s(fd, 'ref') || null,
+  employeeId: s(fd, 'employeeId') || null,
+  orderId: s(fd, 'orderId') || null,
+});
+const filesOf = (fd: FormData) => fd.getAll('receipts').filter((f): f is File => f instanceof File && f.size > 0);
+const STATUSES = ['pending', 'approved', 'paid', 'rejected'] as const;
+const refreshAll = () => {
+  refresh();
+  revalidatePath('/[locale]/studio/expenses', 'page');
+};
+
 export async function addExpense(fd: FormData) {
   const a = await requireBiz();
-  const amount = num(fd, 'amount');
-  if (amount <= 0) throw new Error('Amount must be positive');
-  const e = await prisma.expense.create({
-    data: {
-      orgId: a.orgId, date: day(s(fd, 'date')), category: s(fd, 'category') || 'other', description: s(fd, 'description') || s(fd, 'category'),
-      amount: money(amount), method: s(fd, 'method') || null, ref: s(fd, 'ref') || null,
-      employeeId: s(fd, 'employeeId') || null, orderId: s(fd, 'orderId') || null, status: s(fd, 'status') || 'paid', reviewedBy: a.id, createdBy: a.id,
-    },
+  await orBack(async () => {
+    const st = z.enum(STATUSES).catch('paid').parse(s(fd, 'status'));
+    await ex.addExpense(a, expenseInput(fd), st, filesOf(fd));
   });
-  await audit(a.orgId, a.id, 'expense', e.id, 'create', { amount, category: e.category });
-  refresh();
+  refreshAll();
+}
+
+export async function editExpense(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(() => ex.updateExpense(a, s(fd, 'id'), expenseInput(fd), filesOf(fd)));
+  refreshAll();
 }
 
 export async function reviewExpense(fd: FormData) {
   const a = await requireBiz();
-  const id = s(fd, 'id'), status = z.enum(['approved', 'rejected', 'paid', 'pending']).parse(s(fd, 'status'));
-  await prisma.expense.updateMany({ where: { id, orgId: a.orgId }, data: { status, reviewedBy: a.id } });
-  await audit(a.orgId, a.id, 'expense', id, status);
-  refresh();
+  await orBack(() => ex.reviewExpense(a, s(fd, 'id'), z.enum(STATUSES).parse(s(fd, 'status')), s(fd, 'note') || null));
+  refreshAll();
 }
 
 export async function deleteExpense(fd: FormData) {
   const a = await requireBiz();
-  const id = s(fd, 'id');
-  await prisma.expense.deleteMany({ where: { id, orgId: a.orgId } });
-  await audit(a.orgId, a.id, 'expense', id, 'delete');
-  refresh();
+  await orBack(() => ex.deleteExpense(a, s(fd, 'id')));
+  refreshAll();
 }
 
-/** Any staff member can claim an expense for themselves; it starts as pending. */
-export async function claimExpense(fd: FormData) {
+export async function removeReceipt(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(() => ex.removeReceipt(a, s(fd, 'id'), s(fd, 'key')));
+  refreshAll();
+}
+
+export async function payAllApproved(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(() => ex.payAllApproved(a, s(fd, 'employeeId'), s(fd, 'method') || null));
+  refreshAll();
+}
+
+/* ---------------- staff self-service ---------------- */
+async function staff() {
   const a = await getActor();
   if (!a || a.clientId) throw new Error('Not allowed');
-  const amount = num(fd, 'amount');
-  if (amount <= 0) throw new Error('Amount must be positive');
-  const e = await prisma.expense.create({
-    data: { orgId: a.orgId, date: day(s(fd, 'date')), category: s(fd, 'category') || 'other', description: s(fd, 'description') || 'Expense claim', amount: money(amount), method: s(fd, 'method') || null, ref: s(fd, 'ref') || null, employeeId: a.id, orderId: s(fd, 'orderId') || null, status: 'pending', createdBy: a.id },
-  });
-  await audit(a.orgId, a.id, 'expense', e.id, 'claim', { amount });
-  revalidatePath('/[locale]/studio/expenses', 'page');
+  return a;
+}
+
+/** Any staff member can claim an expense for themselves; it starts as pending and reviewers are notified. */
+export async function claimExpense(fd: FormData) {
+  await orBack(async () => ex.claimExpense(await staff(), expenseInput(fd), filesOf(fd)));
+  refreshAll();
+}
+
+export async function editMyClaim(fd: FormData) {
+  await orBack(async () => ex.updateExpense(await staff(), s(fd, 'id'), expenseInput(fd), filesOf(fd), true));
+  refreshAll();
+}
+
+export async function withdrawClaim(fd: FormData) {
+  await orBack(async () => ex.deleteExpense(await staff(), s(fd, 'id'), true));
+  refreshAll();
+}
+
+export async function removeMyReceipt(fd: FormData) {
+  await orBack(async () => ex.removeReceipt(await staff(), s(fd, 'id'), s(fd, 'key'), true));
+  refreshAll();
 }

@@ -1,7 +1,8 @@
 import { prisma } from '@ams/db';
 import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { EXPENSE_CATEGORIES, PAY_METHODS, catName, requireBiz, tk, ymd } from '../guard';
-import { addExpense, deleteExpense, reviewExpense } from '../actions';
+import { addExpense, deleteExpense, editExpense, removeReceipt, reviewExpense } from '../actions';
+import { EditExpense, Receipts, ReviewButtons } from '@/components/business/ExpenseControls';
 
 export default async function ExpensesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ month?: string }> }) {
   const { locale } = await params;
@@ -28,20 +29,23 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
   const rows: GridRow[] = list.map((r) => ({
     id: r.id,
     muted: r.status === 'rejected',
-    values: { date: ymd(r.date), month: ymd(r.date).slice(0, 7), category: catName(r.category, bn), description: `${r.description}${r.ref ? ` · ${r.ref}` : ''}`, employee: sname(r.employeeId), order: r.order?.no ?? '', amount: Number(r.amount), status: r.status },
+    values: { date: ymd(r.date), month: ymd(r.date).slice(0, 7), category: catName(r.category, bn), description: `${r.description}${r.ref ? ` · ${r.ref}` : ''}${r.note ? ` · ${r.note}` : ''}`, employee: sname(r.employeeId), order: r.order?.no ?? '', amount: Number(r.amount), status: r.status },
     cells: {
       date: <span className="whitespace-nowrap">{ymd(r.date)}</span>,
+      description: (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span>{r.description}{r.ref ? <span className="text-xs" style={{ color: 'var(--muted)' }}> · {r.ref}</span> : null}</span>
+          <Receipts e={r} remove={removeReceipt} bn={bn} />
+          {r.note && <span className="block w-full text-xs text-red-700">{r.note}</span>}
+        </span>
+      ),
       employee: r.employeeId ? <a href={`/${locale}/business/employees/${r.employeeId}`} className="no-underline hover:underline" style={{ color: 'var(--accent-ink)' }}>{sname(r.employeeId)}</a> : '-',
       amount: <span className="font-medium">{tk(r.amount)}</span>,
       status: <span className={`badge ${r.status === 'pending' ? 'bg-amber-100 text-amber-800' : r.status === 'paid' ? 'bg-green-100 text-green-800' : ''}`}>{statusLabel[r.status] ?? r.status}</span>,
       act: (
-        <div className="flex gap-1">
-          {r.status === 'pending' && <>
-            <form action={reviewExpense}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="approved" /><button className="btn-ghost py-1 text-xs">{T('Approve', 'অনুমোদন')}</button></form>
-            <form action={reviewExpense}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="rejected" /><button className="btn-ghost py-1 text-xs">{T('Reject', 'বাতিল')}</button></form>
-          </>}
-          {r.status === 'approved' && <form action={reviewExpense}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="paid" /><button className="btn-ghost py-1 text-xs">{T('Mark paid', 'পরিশোধিত')}</button></form>}
-          <form action={deleteExpense}><input type="hidden" name="id" value={r.id} /><button className="px-1 text-xs text-red-600 hover:underline" aria-label={T('Delete', 'মুছুন')}>✕</button></form>
+        <div className="flex items-center gap-1">
+          <EditExpense e={r} action={editExpense} bn={bn} staff={staff} orders={orders} />
+          <ReviewButtons e={r} review={reviewExpense} del={deleteExpense} bn={bn} />
         </div>
       ),
     },
@@ -76,6 +80,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
           <select className="input" name="method">{PAY_METHODS.map((x) => <option key={x}>{x}</option>)}</select>
           <input className="input" name="ref" placeholder={T('Ref / voucher no.', 'রেফ / ভাউচার নং')} />
           <select className="input" name="status" defaultValue="paid">{['paid', 'approved', 'pending'].map((x) => <option key={x} value={x}>{statusLabel[x]}</option>)}</select>
+          <label className="text-xs md:col-span-3">{T('Receipts (image/PDF, up to 5)', 'রসিদ (ছবি/PDF, সর্বোচ্চ ৫টি)')}<input className="input" type="file" name="receipts" accept="image/*,application/pdf" multiple /></label>
           <button className="btn">{T('Add', 'যোগ করুন')}</button>
         </form>
       }
