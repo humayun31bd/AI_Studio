@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { enqueue } from './queue';
 import { claimTaskOnSlotAccept } from './tasks';
 import { notify } from './notify';
+import { saveUpload, MAX_UPLOAD_BYTES, type StoredFile } from './storage';
 
 type A = Actor & TxActor;
 
@@ -239,4 +240,41 @@ export async function respondAssignment(actor: A, assignmentId: string, accept: 
     return a.taskId;
   });
   if (accept) await claimTaskOnSlotAccept(actor, taskId);
+}
+
+/* ---------------- brief attachments ---------------- */
+export type BriefFile = StoredFile & { uploadedBy?: string; at?: string };
+export const briefFiles = (refs: unknown): BriefFile[] =>
+  (Array.isArray(refs) ? refs : []).filter((r): r is BriefFile => !!r && typeof r === 'object' && (r as { kind?: string }).kind === 'file');
+
+/** Attach files (max 10 per upload, 30 per brief). Stored on host disk; kept in briefs.references. */
+export async function addBriefAttachments(actor: A, briefId: string, files: File[]) {
+  const real = files.filter((f) => f && f.size > 0);
+  if (!real.length) throw new Error('no file selected');
+  if (real.length > 10) throw new Error('max 10 files');
+  if (real.some((f) => f.size > MAX_UPLOAD_BYTES)) throw new Error('file too large');
+  const brief = await prisma.brief.findFirstOrThrow({ where: { id: briefId, orgId: actor.orgId } });
+  assertCan(actor, 'brief.edit', { orgId: actor.orgId, clientId: brief.clientId });
+  const refs = Array.isArray(brief.references) ? (brief.references as object[]) : [];
+  if (briefFiles(refs).length + real.length > 30) throw new Error('max 30 attachments per brief');
+  const added: BriefFile[] = [];
+  for (const f of real) added.push({ ...(await saveUpload(actor.orgId, f)), uploadedBy: actor.id, at: new Date().toISOString() });
+  await prisma.$transaction(async (tx) => {
+    await tx.brief.update({ where: { id: brief.id }, data: { references: [...refs, ...added] as object[] } });
+    await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'brief', entityId: brief.id, action: 'attach', after: { files: added.map((f) => ({ name: f.name, sha256: f.sha256 })) }, ip: actor.ip });
+  });
+  return added;
+}
+
+/** Remove an attachment from the brief (file stays on disk for audit). */
+export async function removeBriefAttachment(actor: A, briefId: string, key: string) {
+  const brief = await prisma.brief.findFirstOrThrow({ where: { id: briefId, orgId: actor.orgId } });
+  assertCan(actor, 'brief.edit', { orgId: actor.orgId, clientId: brief.clientId });
+  const refs = Array.isArray(brief.references) ? (brief.references as { key?: string; name?: string }[]) : [];
+  const gone = refs.find((r) => r && r.key === key);
+  if (!gone) throw new Error('attachment not found');
+  await prisma.$transaction(async (tx) => {
+    await tx.brief.update({ where: { id: brief.id }, data: { references: refs.filter((r) => r !== gone) as object[] } });
+    await writeAudit(tx, { orgId: actor.orgId, actorId: actor.id, entity: 'brief', entityId: brief.id, action: 'detach', after: { name: gone.name ?? '', key }, ip: actor.ip });
+  });
 }

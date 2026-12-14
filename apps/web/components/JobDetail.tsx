@@ -3,13 +3,15 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@ams/db';
 import { allowedEvents, jobMachine, can, formatBDT, toMinor, type JobState } from '@ams/domain';
 import type { SessionActor } from '@/lib/session';
-import { recommendFor } from '@/lib/services';
+import { recommendFor, briefFiles } from '@/lib/services';
 import {
   acceptDeliverableAction,
   acceptQuoteAction,
   assignAction,
   buildQuoteAction,
   clarifyAction,
+  attachBriefAction,
+  detachBriefAction,
   questionAction,
   respondAction,
   startTaskAction,
@@ -51,6 +53,7 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
   const L = (b?: Bi) => (locale === 'bn' ? b?.bn ?? b?.en : b?.en ?? b?.bn) ?? '';
   const quote = brief?.quotes[0];
   const canEdit = brief ? can(actor, 'brief.edit', { orgId: actor.orgId, clientId: brief.clientId }) : false;
+  const bnUi = locale === 'bn';
   const userName = (id?: string | null) => users.find((u) => u.id === id)?.name ?? id?.slice(0, 8) ?? '-';
   const money = (d: { toFixed(n: number): string }) => formatBDT(toMinor(d.toFixed(2)), locale as 'bn' | 'en');
 
@@ -95,6 +98,33 @@ export async function JobDetail({ locale, area, jobId, actor, error }: { locale:
           <div className="md:col-span-3">
             <b>{t('brief.deliverables')}:</b>{' '}
             {brief.deliverables.map((d) => <span key={d.id} className="badge mr-1">{d.qty} × {d.kind} {d.format ?? ''}</span>)}
+          </div>
+          <div className="md:col-span-3">
+            <b>{bnUi ? 'সংযুক্তি' : 'Attachments'}:</b>{' '}
+            {briefFiles(brief.references).length === 0 && <span className="text-slate-500">-</span>}
+            <ul className="mt-1 space-y-1">
+              {briefFiles(brief.references).map((f) => (
+                <li key={f.key} className="flex flex-wrap items-center gap-2">
+                  {area === 'studio' ? (
+                    <a className="underline" href={`/api/v1/files/${f.key.split('/').map(encodeURIComponent).join('/')}`}>{f.name}</a>
+                  ) : (
+                    <span>{f.name}</span>
+                  )}
+                  <span className="text-xs text-slate-500">{(f.size / 1048576).toFixed(1)} MB</span>
+                  {canEdit && job.stage === 'brief' && (
+                    <form action={detachBriefAction.bind(null, locale, area, job.id, brief.id, f.key)}>
+                      <button className="btn-ghost py-0 text-xs">{bnUi ? 'সরান' : 'Remove'}</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {canEdit && job.stage === 'brief' && (
+              <form action={attachBriefAction.bind(null, locale, area, job.id, brief.id)} className="mt-2 flex flex-wrap items-center gap-2">
+                <input aria-label={bnUi ? 'ফাইল' : 'Files'} className="input" type="file" name="files" multiple required />
+                <button className="btn-ghost">{bnUi ? 'সংযুক্ত করুন' : 'Attach'}</button>
+              </form>
+            )}
           </div>
         </section>
       )}

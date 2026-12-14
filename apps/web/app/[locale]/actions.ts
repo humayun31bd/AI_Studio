@@ -98,6 +98,17 @@ export async function respondAction(locale: string, jobId: string, assignmentId:
   await guarded(locale, jobId, 'studio', () => svc.respondAssignment(actor, assignmentId, accept));
 }
 
+/* ---------------- brief attachments ---------------- */
+export async function attachBriefAction(locale: string, area: string, jobId: string, briefId: string, fd: FormData) {
+  const actor = await requireActor(locale);
+  await guarded(locale, jobId, area, () => svc.addBriefAttachments(actor, briefId, fd.getAll('files').filter((f): f is File => f instanceof File)));
+}
+
+export async function detachBriefAction(locale: string, area: string, jobId: string, briefId: string, key: string) {
+  const actor = await requireActor(locale);
+  await guarded(locale, jobId, area, () => svc.removeBriefAttachment(actor, briefId, key));
+}
+
 /* ---------------- task loop 2a ---------------- */
 export async function startTaskAction(locale: string, jobId: string, taskId: string) {
   const actor = await requireActor(locale);

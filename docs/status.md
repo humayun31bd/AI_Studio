@@ -14,7 +14,7 @@ Last updated 2026-12-13. Only items marked **done** were actually run.
 | Seed (idempotent, runs twice) | Prompt 2 | done | `packages/db/prisma/seed.ts` | 12 users, password `password123` |
 | Postgres job queue + worker loop, retries, cron | Architecture | done (booted, drained outbox) | `packages/db/src/queue.ts`, `apps/worker` | |
 | AI package: registry, runAgent, Zod repair retry, cost, budget | Prompt 3 / AI layer | done | `packages/ai` | Mock provider without `OPENROUTER_API_KEY` |
-| Stage 1 brief, clarify, quote, e-accept | Stage 1 | done (`pnpm --filter @ams/web e2e:stage1`) | `apps/web/lib/services.ts`, `components/JobDetail.tsx` | Quote print/PDF page done (`/quotes/[id]/print`); attachments upload: missing |
+| Stage 1 brief, clarify, quote, e-accept | Stage 1 | done (`pnpm --filter @ams/web e2e:stage1`) | `apps/web/lib/services.ts`, `components/JobDetail.tsx` | Quote print/PDF page done (`/quotes/[id]/print`); attachments: done (e2e:links), on job page, stored in briefs.references, staff download, audited |
 | Stage 2 tasks/slots, deterministic recommendations, assign/accept, milestones, 24h auto-accept | Stage 2 | partial | services + worker cron | Kanban + capacity board done (`/studio/tasks`) |
 | Task loop 2a (submit/verify/rate) | 2a | done (`pnpm --filter @ams/web e2e:tasks`) | `apps/web/lib/tasks.ts`, JobDetail task panel | Start, submit (report/hours/links/files), manager verifies with 1-5 rating, rework, reject, close; user rating recomputed |
 | File upload to host server disk | - | done (e2e) | `apps/web/lib/storage.ts`, `/api/v1/files/[...key]` | `UPLOAD_DIR`, `UPLOAD_MAX_MB` |
@@ -51,4 +51,5 @@ pnpm --filter @ams/web e2e:inbox
 ```
 
 - 2026-12-13: UI overhaul deployed (98ef3bf): sidebar nav, DataGrid list pages (search/add/filter/sort/CSV), warm "studio paper" theme with light/dark/system, login redesign. All 6 e2e suites pass.
-| Employees (HR profile: code, designation, department, salary, NID, joined date) | Business | done (typechecked) | `apps/web/app/[locale]/business/employees`, `lib/employees.ts`, migration `0008_employees` | Extra columns on users | 
+| Employees (HR profile: code, designation, department, salary, NID, joined date) | Business | done (typechecked) | `apps/web/app/[locale]/business/employees`, `lib/employees.ts`, migration `0008_employees` | Extra columns on users |
+| Short links + QR page | QR | done (`pnpm --filter @ams/web e2e:links`) | `/studio/links`, `lib/links.ts`, `/api/v1/qr/[code]` | Create (random/custom code, UTM), scans/clicks/30d counts, PNG/print PNG/SVG download, delete |

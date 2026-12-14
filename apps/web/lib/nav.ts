@@ -32,6 +32,7 @@ export async function buildNav(actor: Actor & { clientId?: string | null }, loca
         { href: h('/studio/social/new'), label: L('New post', 'নতুন পোস্ট'), icon: 'plus' },
         { href: h('/studio/social/accounts'), label: L('Accounts', 'অ্যাকাউন্ট'), icon: 'link' },
         { href: h('/studio/social/analytics'), label: L('Analytics', 'অ্যানালিটিক্স'), icon: 'chart' },
+        { href: h('/studio/links'), label: L('Links & QR', 'লিংক ও QR'), icon: 'link' },
         ...(isInboxUser(actor)
           ? [
               { href: h('/studio/inbox'), label: L('Inbox', 'ইনবক্স'), icon: 'chat', badge: openThreads },
