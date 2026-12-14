@@ -15,19 +15,19 @@ const refresh = () => revalidatePath('/[locale]/business', 'layout');
 
 export async function createEmployee(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => emp.createEmployee(a, input(fd), { email: s(fd, 'email'), password: s(fd, 'password'), roleId: s(fd, 'roleId') }));
+  await orBack(() => emp.createEmployee(a, input(fd), { email: s(fd, 'email'), password: s(fd, 'password'), roleId: s(fd, 'roleId') }), { en: 'Employee added.', bn: 'কর্মী যোগ হয়েছে।' });
   refresh();
 }
 
 export async function updateEmployee(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => emp.updateEmployee(a, s(fd, 'id'), input(fd)));
+  await orBack(() => emp.updateEmployee(a, s(fd, 'id'), input(fd)), { en: 'Profile saved.', bn: 'প্রোফাইল সংরক্ষণ হয়েছে।' });
   refresh();
 }
 
 export async function toggleEmployee(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => emp.toggleEmployee(a, s(fd, 'id')));
+  await orBack(() => emp.toggleEmployee(a, s(fd, 'id')), { en: 'Employee status updated.', bn: 'কর্মীর অবস্থা হালনাগাদ হয়েছে।' });
   refresh();
 }
 

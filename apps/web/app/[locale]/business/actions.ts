@@ -121,6 +121,16 @@ const expenseInput = (fd: FormData): ex.ExpenseInput => ({
   orderId: s(fd, 'orderId') || null,
 });
 const filesOf = (fd: FormData) => fd.getAll('receipts').filter((f): f is File => f instanceof File && f.size > 0);
+const OK = {
+  added: { en: 'Expense added.', bn: 'খরচ যোগ হয়েছে।' },
+  saved: { en: 'Changes saved.', bn: 'পরিবর্তন সংরক্ষণ হয়েছে।' },
+  status: { en: 'Status updated.', bn: 'অবস্থা হালনাগাদ হয়েছে।' },
+  deleted: { en: 'Expense deleted.', bn: 'খরচ মুছে ফেলা হয়েছে।' },
+  receipt: { en: 'Receipt removed.', bn: 'রসিদ সরানো হয়েছে।' },
+  paid: { en: 'Approved expenses marked paid.', bn: 'অনুমোদিত খরচ পরিশোধিত হয়েছে।' },
+  claim: { en: 'Claim submitted for approval.', bn: 'দাবি অনুমোদনের জন্য জমা হয়েছে।' },
+  withdrawn: { en: 'Claim withdrawn.', bn: 'দাবি প্রত্যাহার করা হয়েছে।' },
+};
 const STATUSES = ['pending', 'approved', 'paid', 'rejected'] as const;
 const refreshAll = () => {
   refresh();
@@ -132,37 +142,37 @@ export async function addExpense(fd: FormData) {
   await orBack(async () => {
     const st = z.enum(STATUSES).catch('paid').parse(s(fd, 'status'));
     await ex.addExpense(a, expenseInput(fd), st, filesOf(fd));
-  });
+  }, OK.added);
   refreshAll();
 }
 
 export async function editExpense(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => ex.updateExpense(a, s(fd, 'id'), expenseInput(fd), filesOf(fd)));
+  await orBack(() => ex.updateExpense(a, s(fd, 'id'), expenseInput(fd), filesOf(fd)), OK.saved);
   refreshAll();
 }
 
 export async function reviewExpense(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => ex.reviewExpense(a, s(fd, 'id'), z.enum(STATUSES).parse(s(fd, 'status')), s(fd, 'note') || null));
+  await orBack(() => ex.reviewExpense(a, s(fd, 'id'), z.enum(STATUSES).parse(s(fd, 'status')), s(fd, 'note') || null), OK.status);
   refreshAll();
 }
 
 export async function deleteExpense(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => ex.deleteExpense(a, s(fd, 'id')));
+  await orBack(() => ex.deleteExpense(a, s(fd, 'id')), OK.deleted);
   refreshAll();
 }
 
 export async function removeReceipt(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => ex.removeReceipt(a, s(fd, 'id'), s(fd, 'key')));
+  await orBack(() => ex.removeReceipt(a, s(fd, 'id'), s(fd, 'key')), OK.receipt);
   refreshAll();
 }
 
 export async function payAllApproved(fd: FormData) {
   const a = await requireBiz();
-  await orBack(() => ex.payAllApproved(a, s(fd, 'employeeId'), s(fd, 'method') || null));
+  await orBack(() => ex.payAllApproved(a, s(fd, 'employeeId'), s(fd, 'method') || null), OK.paid);
   refreshAll();
 }
 
@@ -175,21 +185,21 @@ async function staff() {
 
 /** Any staff member can claim an expense for themselves; it starts as pending and reviewers are notified. */
 export async function claimExpense(fd: FormData) {
-  await orBack(async () => ex.claimExpense(await staff(), expenseInput(fd), filesOf(fd)));
+  await orBack(async () => ex.claimExpense(await staff(), expenseInput(fd), filesOf(fd)), OK.claim);
   refreshAll();
 }
 
 export async function editMyClaim(fd: FormData) {
-  await orBack(async () => ex.updateExpense(await staff(), s(fd, 'id'), expenseInput(fd), filesOf(fd), true));
+  await orBack(async () => ex.updateExpense(await staff(), s(fd, 'id'), expenseInput(fd), filesOf(fd), true), OK.saved);
   refreshAll();
 }
 
 export async function withdrawClaim(fd: FormData) {
-  await orBack(async () => ex.deleteExpense(await staff(), s(fd, 'id'), true));
+  await orBack(async () => ex.deleteExpense(await staff(), s(fd, 'id'), true), OK.withdrawn);
   refreshAll();
 }
 
 export async function removeMyReceipt(fd: FormData) {
-  await orBack(async () => ex.removeReceipt(await staff(), s(fd, 'id'), s(fd, 'key'), true));
+  await orBack(async () => ex.removeReceipt(await staff(), s(fd, 'id'), s(fd, 'key'), true), OK.receipt);
   refreshAll();
 }
