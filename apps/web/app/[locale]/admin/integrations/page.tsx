@@ -163,7 +163,7 @@ export default async function Integrations({ params, searchParams }: { params: P
       <section className={`card text-sm ${ks === 'ok' ? '' : 'border-red-300 bg-red-50'}`}>
         <h2 className="font-semibold">{T('Encryption key', 'এনক্রিপশন কী')} <code className="text-xs">TOKEN_ENC_KEY</code></h2>
         <p>{ks === 'ok' ? T('✓ Set on the server. It encrypts all keys below and account tokens, so it lives only in the server .env file. Do not change it or saved keys and connected accounts stop working.', '✓ সার্ভারে সেট আছে। এটি নিচের সব কী ও অ্যাকাউন্ট টোকেন এনক্রিপ্ট করে, তাই শুধু সার্ভারের .env এ থাকে। বদলালে সেভ করা কী ও সংযুক্ত অ্যাকাউন্ট কাজ করবে না।') : T('✕ Missing or invalid in the server .env. Ask the server admin to set a 32-byte base64 key, then restart.', '✕ সার্ভারের .env এ নেই বা ভুল। ৩২-বাইট base64 কী সেট করে রিস্টার্ট করতে হবে।')}</p>
-        <p className="mt-1 text-xs text-slate-500">{T('Upload folder', 'আপলোড ফোল্ডার')}: <code>{uploadRoot()}</code></p>
+        <p className="mt-1 text-xs text-slate-500">{T('Upload folder', 'আপলোড ফোল্ডার')}: <code className="break-all">{uploadRoot()}</code></p>
       </section>
 
       <form action={saveIntegrationsAction.bind(null, locale)} className="space-y-4">

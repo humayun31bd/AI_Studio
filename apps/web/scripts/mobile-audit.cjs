@@ -9,7 +9,7 @@ const W = Number(process.env.W || 375);
 
 const ROLES = {
   admin: ['admin@studio.test', [
-    '/bn/studio', '/bn/studio/jobs', '/bn/studio/tasks', '/bn/studio/briefs/new', '/bn/studio/inbox', '/bn/studio/inbox/settings', '/bn/studio/reports', '/bn/studio/social', '/bn/studio/social/new', '/bn/studio/social/accounts', '/bn/studio/social/analytics', '/bn/studio/telegram', '/bn/studio/voice', '/bn/studio/links', '/bn/studio/performance', '/bn/studio/expenses', '/bn/studio/payslip',
+    '/bn/studio', '/bn/studio/jobs', '/bn/studio/tasks', '/bn/studio/briefs/new', '/bn/studio/inbox', '/bn/studio/inbox/settings', '/bn/studio/reports', '/bn/studio/social', '/bn/studio/social/new', '/bn/studio/social/accounts', '/bn/studio/social/analytics', '/bn/studio/telegram', '/bn/studio/voice', '/bn/studio/links', '/bn/studio/performance', '/bn/studio/expenses', '/bn/studio/payslip', '/bn/studio/leave', '/bn/studio/me',
     '/bn/admin', '/bn/admin/users', '/bn/admin/clients', '/bn/admin/rates', '/bn/admin/prompts', '/bn/admin/integrations', '/bn/admin/audit', '/bn/admin/server',
     '/bn/business', '/bn/business/employees', '/bn/business/employees?tab=payroll', '/bn/business/expenses', '/bn/business/services', '/bn/business/orders',
     '/bn/settings', '/bn/me', '/bn/notifications',

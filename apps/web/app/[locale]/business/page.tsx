@@ -66,9 +66,9 @@ export default async function PnL({ params, searchParams }: { params: Promise<{ 
 
       <section className="card">
         <h2 className="mb-3 font-semibold">{bn ? 'গত ১২ মাস' : 'Last 12 months'}</h2>
-        <div className="flex h-48 items-end gap-2">
+        <div className="flex h-48 items-end gap-0.5 sm:gap-2">
           {months.map((m) => (
-            <div key={m} className="flex flex-1 flex-col items-center gap-1" title={`${m}: +${tk(mIn(m))} / -${tk(mEx(m))}`}>
+            <div key={m} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${m}: +${tk(mIn(m))} / -${tk(mEx(m))}`}>
               <div className="flex h-40 w-full items-end gap-0.5">
                 <div className="flex-1 rounded-t bg-green-500" style={{ height: `${(mIn(m) / maxBar) * 100}%` }} />
                 <div className="flex-1 rounded-t bg-red-400" style={{ height: `${(mEx(m) / maxBar) * 100}%` }} />

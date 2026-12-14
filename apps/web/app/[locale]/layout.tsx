@@ -53,7 +53,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
                 <span className="ml-auto" />
                 <ThemeToggle bn={bn} />
                 <Link href={`/${other}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium no-underline hover:bg-[var(--surface-3)]" style={{ color: 'var(--text-2)' }} lang={other}>
-                  <Icon name="globe" size={15} />{t('switchLang')}
+                  <Icon name="globe" size={15} /><span className="hidden min-[360px]:inline">{t('switchLang')}</span>
                 </Link>
                 {actor && (
                   <Link href={`/${locale}/notifications`} className="relative grid h-8 w-8 place-items-center rounded-lg hover:bg-[var(--surface-3)]" style={{ color: 'var(--text-2)' }} aria-label={`${t('notifications')}${unread ? ` (${unread})` : ''}`}>

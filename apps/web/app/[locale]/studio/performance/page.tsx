@@ -28,7 +28,7 @@ export default async function PerformancePage({ params, searchParams }: { params
             {all ? T('All staff', 'সব কর্মী') : T('Your numbers', 'আপনার হিসাব')} · {T('tasks verified in', 'যাচাই হওয়া টাস্ক,')} {month}
           </p>
         </div>
-        <form className="flex items-end gap-2 print:hidden">
+        <form className="flex flex-wrap items-end gap-2 print:hidden">
           <label className="text-sm">{T('Month', 'মাস')}<input className="input" type="month" name="month" defaultValue={month} /></label>
           <button className="btn-ghost">{T('Show', 'দেখুন')}</button>
           <PrintButton label={T('Print / PDF', 'প্রিন্ট / PDF')} />
