@@ -40,7 +40,7 @@ export default async function ServerPage({ params }: { params: Promise<{ locale:
         <AutoRefresh seconds={30} label={T('Auto refresh 30s', 'স্বয়ংক্রিয় রিফ্রেশ ৩০সে')} />
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Meter label="CPU" pct={s.cpu.pct} detail={`${s.cpu.cores} ${T('cores', 'কোর')} · ${s.cpu.model}`} />
         <Meter label={T('Memory (RAM)', 'মেমরি (RAM)')} pct={s.memory.pct} detail={`${fmtBytes(s.memory.used)} / ${fmtBytes(s.memory.total)} · ${T('app', 'অ্যাপ')} ${fmtBytes(s.memory.appRss)}`} />
         {s.disk ? (

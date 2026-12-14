@@ -23,6 +23,12 @@ export default async function StudioBoard({ params }: { params: Promise<{ locale
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{t('studio.title')}</h1>
         <Link className="btn" href={`/${locale}/studio/briefs/new`}>{t('studio.newBrief')}</Link>
+        <span className={`ml-auto badge ${budget.alert ? 'bg-red-100 text-red-800' : ''}`}>
+          {t('studio.aiCost')}: ${budget.spent.toFixed(2)} / ${budget.cap}
+        </span>
+      </div>
+      {/* quick links: one swipeable row on phones, wraps on desktop */}
+      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [&>a]:shrink-0 [&>a]:whitespace-nowrap">
         <Link className="btn-ghost" href={`/${locale}/studio/social`}>{locale === 'bn' ? 'সোশ্যাল' : 'Social'}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/inbox`}>{locale === 'bn' ? 'ইনবক্স' : 'Inbox'}{openThreads > 0 && <span className="badge ml-1 bg-blue-600 text-white">{openThreads}</span>}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/reports`}>{locale === 'bn' ? 'রিপোর্ট' : 'Reports'}</Link>
@@ -30,16 +36,13 @@ export default async function StudioBoard({ params }: { params: Promise<{ locale
         <Link className="btn-ghost" href={`/${locale}/studio/tasks`}>{t('board.title')}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/voice`}>{locale === 'bn' ? 'AI ভয়েস' : 'AI Voice'}</Link>
         <Link className="btn-ghost" href={`/${locale}/studio/expenses`}>{locale === 'bn' ? 'আমার খরচ' : 'My expenses'}</Link>
-        <span className={`ml-auto badge ${budget.alert ? 'bg-red-100 text-red-800' : ''}`}>
-          {t('studio.aiCost')}: ${budget.spent.toFixed(2)} / ${budget.cap}
-        </span>
-      </div>
+      </nav>
       {jobs.length === 0 ? (
         <p className="card text-slate-500">{t('studio.noJobs')}</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <div className="-mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:px-0 lg:grid-cols-6">
           {STAGES.map((s) => (
-            <section key={s} className="rounded-xl bg-slate-100 p-2" aria-label={t(`stage.${s}`)}>
+            <section key={s} className="w-[78vw] max-w-xs shrink-0 snap-start rounded-xl bg-slate-100 p-2 md:w-auto md:max-w-none" aria-label={t(`stage.${s}`)}>
               <h2 className="mb-2 text-sm font-semibold">{t(`stage.${s}`)}</h2>
               <ul className="space-y-2">
                 {jobs.filter((j) => j.stage === s).map((j) => (

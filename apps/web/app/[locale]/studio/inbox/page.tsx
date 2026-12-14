@@ -61,15 +61,15 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
         <AutoRefresh seconds={pending ? 4 : 20} label={T('live', 'লাইভ')} />
         <Link className="ml-auto text-sm text-teal-700 underline" href={`/${locale}/studio/inbox/settings`}>{T('Inbox settings', 'ইনবক্স সেটিংস')}</Link>
       </div>
-      <form className="flex flex-wrap gap-2 text-sm" action={`/${locale}/studio/inbox`}>
+      <form className="grid grid-cols-[1fr_1fr_auto] gap-2 text-sm md:flex md:flex-wrap" action={`/${locale}/studio/inbox`}>
         <input type="hidden" name="status" value={filter.status} />
         {sp.view && <input type="hidden" name="view" value={sp.view} />}
-        <input name="q" defaultValue={sp.q} className="input" placeholder={T('Search name or text', 'নাম বা লেখা খুঁজুন')} />
-        <select name="client" defaultValue={sp.client ?? ''} className="input" aria-label={T('Client', 'ক্লায়েন্ট')}>
+        <input name="q" defaultValue={sp.q} className="input col-span-3 md:w-64" placeholder={T('Search name or text', 'নাম বা লেখা খুঁজুন')} />
+        <select name="client" defaultValue={sp.client ?? ''} className="input min-w-0 md:w-auto" aria-label={T('Client', 'ক্লায়েন্ট')}>
           <option value="">{T('All clients', 'সব ক্লায়েন্ট')}</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{bn ? c.nameBn : c.nameEn}</option>)}
         </select>
-        <select name="net" defaultValue={sp.net ?? ''} className="input" aria-label={T('Network', 'নেটওয়ার্ক')}>
+        <select name="net" defaultValue={sp.net ?? ''} className="input min-w-0 md:w-auto" aria-label={T('Network', 'নেটওয়ার্ক')}>
           <option value="">{T('All networks', 'সব নেটওয়ার্ক')}</option>
           {['facebook', 'instagram', 'youtube', 'whatsapp', 'test'].map((n) => <option key={n}>{n}</option>)}
         </select>

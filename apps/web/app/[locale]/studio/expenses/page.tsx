@@ -71,7 +71,7 @@ export default async function MyExpenses({ params }: { params: Promise<{ locale:
       rows={rows}
       defaultSort={{ key: 'date', dir: 'desc' }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="card"><p className="eyebrow">{T('Waiting for approval', 'অনুমোদনের অপেক্ষায়')}</p><p className="mt-1 text-xl font-semibold tabular-nums">{tk(sum('pending'))}</p></div>
         <div className="card"><p className="eyebrow">{T('Approved, to be paid', 'অনুমোদিত, পাওনা')}</p><p className="mt-1 text-xl font-semibold tabular-nums" style={sum('approved') ? { color: 'var(--clay)' } : undefined}>{tk(sum('approved'))}</p></div>
         <div className="card"><p className="eyebrow">{T('Paid to you (all time)', 'মোট পেয়েছেন')}</p><p className="mt-1 text-xl font-semibold tabular-nums">{tk(sum('paid'))}</p></div>

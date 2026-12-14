@@ -64,21 +64,54 @@ export default async function SocialCalendar({ params, searchParams }: { params:
         <Link className="btn-ghost" href={q(shift(-1))} aria-label="previous month">‹</Link>
         <h1 className="text-xl font-semibold">{monthName}</h1>
         <Link className="btn-ghost" href={q(shift(1))} aria-label="next month">›</Link>
-        <form className="ml-auto flex flex-wrap gap-2">
+        <form className="grid w-full grid-cols-[1fr_1fr_auto] gap-2 md:ml-auto md:flex md:w-auto">
           <input type="hidden" name="m" value={month} />
-          <select className="input" name="client" defaultValue={sp.client ?? ''} aria-label={bn ? 'ক্লায়েন্ট' : 'Client'}>
+          <select className="input min-w-0" name="client" defaultValue={sp.client ?? ''} aria-label={bn ? 'ক্লায়েন্ট' : 'Client'}>
             <option value="">{bn ? 'সব ক্লায়েন্ট' : 'All clients'}</option>
             {clients.map((c) => <option key={c.id} value={c.id}>{bn ? c.nameBn : c.nameEn}</option>)}
           </select>
-          <select className="input" name="status" defaultValue={sp.status ?? ''} aria-label={bn ? 'অবস্থা' : 'Status'}>
+          <select className="input min-w-0" name="status" defaultValue={sp.status ?? ''} aria-label={bn ? 'অবস্থা' : 'Status'}>
             <option value="">{bn ? 'সব অবস্থা' : 'All statuses'}</option>
             {Object.keys(STATUS_LABEL).map((s) => <option key={s} value={s}>{statusText(s, locale)}</option>)}
           </select>
           <button className="btn-ghost">OK</button>
         </form>
       </div>
-      <p className="text-xs text-slate-500">{bn ? 'পোস্ট টেনে অন্য দিনে সরান; সময় একই থাকে। সময় বাংলাদেশ (UTC+6)।' : 'Drag a post to another day; the time stays the same. Times are Bangladesh time (UTC+6).'}</p>
-      <CalendarGrid locale={locale} days={days} posts={cal} today={dhakaDay(new Date())} weekdays={weekdays} move={moveAction.bind(null, locale)} />
+      <p className="hidden text-xs text-slate-500 md:block">{bn ? 'পোস্ট টেনে অন্য দিনে সরান; সময় একই থাকে। সময় বাংলাদেশ (UTC+6)।' : 'Drag a post to another day; the time stays the same. Times are Bangladesh time (UTC+6).'}</p>
+      <div className="hidden md:block">
+        <CalendarGrid locale={locale} days={days} posts={cal} today={dhakaDay(new Date())} weekdays={weekdays} move={moveAction.bind(null, locale)} />
+      </div>
+      {/* phones: agenda list instead of a cramped 7-column grid */}
+      <section className="space-y-3 md:hidden" aria-label={bn ? 'এজেন্ডা' : 'Agenda'}>
+        {(() => {
+          const inMonth = cal.filter((p) => p.day.startsWith(month));
+          if (!inMonth.length) return <p className="card text-sm text-slate-500">{bn ? 'এই মাসে কোনো পোস্ট নেই' : 'No posts this month'}</p>;
+          const byDay = new Map<string, CalPost[]>();
+          for (const p of inMonth) byDay.set(p.day, [...(byDay.get(p.day) ?? []), p]);
+          const today = dhakaDay(new Date());
+          return [...byDay].map(([d, list]) => (
+            <div key={d}>
+              <h2 className={`mb-1 text-xs font-semibold uppercase tracking-wide ${d === today ? 'text-teal-700' : 'text-slate-500'}`}>
+                {new Date(d + 'T00:00:00Z').toLocaleDateString(bn ? 'bn-BD' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}{d === today ? (bn ? ' · আজ' : ' · today') : ''}
+              </h2>
+              <ul className="space-y-2">
+                {list.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/${locale}/studio/social/${p.id}`} className="card flex items-center gap-3 p-3 no-underline">
+                      <span className="w-12 shrink-0 text-sm font-semibold tabular-nums">{p.time}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{p.name}</span>
+                        <span className="block truncate text-xs text-slate-500">{p.client}{p.nets.length ? ` · ${p.nets.join(', ')}` : ''}</span>
+                      </span>
+                      <span className={`badge shrink-0 ${p.statusClass}`}>{p.statusText}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ));
+        })()}
+      </section>
 
       <div className="grid gap-3 md:grid-cols-2">
         <section className="card" aria-labelledby="attn">

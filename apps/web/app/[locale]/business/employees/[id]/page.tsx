@@ -97,7 +97,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ local
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Kpi label={T('Salary / mo', 'মাসিক বেতন')} v={Number(u.monthlySalary ?? 0)} />
         <Kpi label={T('This month', 'এ মাসে')} v={month} />
         <Kpi label={T('This year', 'এ বছরে')} v={year} />

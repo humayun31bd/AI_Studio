@@ -54,7 +54,7 @@ export default async function Accounts({ params, searchParams }: { params: Promi
         )}
         <ul className="text-xs text-slate-600">
           <li>{T('Instagram must be a Business or Creator account linked to a Facebook Page. Personal Facebook profiles cannot be posted to by API.', 'ইনস্টাগ্রাম অবশ্যই বিজনেস/ক্রিয়েটর অ্যাকাউন্ট ও ফেসবুক পেজের সাথে যুক্ত হতে হবে। ব্যক্তিগত ফেসবুক প্রোফাইলে API দিয়ে পোস্ট করা যায় না।')}</li>
-          <li>{T('OAuth redirect URIs to register:', 'OAuth রিডাইরেক্ট URI:')} <code>{appUrl()}/api/v1/social/callback/meta</code>, <code>…/google</code>, <code>…/tiktok</code></li>
+          <li>{T('OAuth redirect URIs to register:', 'OAuth রিডাইরেক্ট URI:')} <code className="break-all">{appUrl()}/api/v1/social/callback/meta</code>, <code>…/google</code>, <code>…/tiktok</code></li>
           {!tiktokAudited() && <li>{T('TikTok app not audited yet: posts go out as private (SELF_ONLY). Tick "passed audit" in Admin > Settings: Social after approval.', 'টিকটক অ্যাপ অডিট হয়নি: পোস্ট প্রাইভেট যাবে। অনুমোদনের পর সেটিংসে "অডিট পাস" টিক দিন।')}</li>}
         </ul>
       </section>

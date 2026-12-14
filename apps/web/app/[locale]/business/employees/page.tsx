@@ -106,7 +106,7 @@ export default async function EmployeesPage({ params, searchParams }: { params: 
       <section className="space-y-4">
         {tabs}
         <h1 className="text-[26px] leading-tight">{T('Run payroll', 'বেতন চালান')}</h1>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="card"><p className="eyebrow">{T('Paid staff', 'বেতনভুক্ত কর্মী')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{active.filter((u) => Number(u.monthlySalary ?? 0) > 0).length}</p></div>
           <div className="card"><p className="eyebrow">{T('Monthly payroll', 'মাসিক বেতন মোট')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tk(payroll)}</p></div>
           <div className="card"><p className="eyebrow">{T('Unpaid salaries', 'বাকি বেতন')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tk(months.reduce((t, [, h]) => t + h.unpaid, 0))}</p></div>
@@ -176,7 +176,7 @@ export default async function EmployeesPage({ params, searchParams }: { params: 
       rows={rows}
       defaultSort={{ key: 'name', dir: 'asc' }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="card"><p className="eyebrow">{T('Active staff', 'সক্রিয় কর্মী')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{active.length}</p></div>
         <div className="card"><p className="eyebrow">{T('Monthly payroll', 'মাসিক বেতন মোট')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tk(payroll)}</p></div>
         <div className="card"><p className="eyebrow">{T('Staff cost this month', 'এ মাসে কর্মী খরচ')}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tk(monthTotal)}</p></div>
