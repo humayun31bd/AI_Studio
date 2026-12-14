@@ -26,6 +26,10 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 export const EMPLOYEE_COST = ['salary', 'bonus', 'commission', 'freelancer'];
 export const PAY_METHODS = ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'card', 'other'] as const;
+import { EMPLOYMENT_TYPES } from '@/lib/employees';
+export { EMPLOYMENT_TYPES };
+export const empType = (k: string | null | undefined, bn: boolean) =>
+  (({ full_time: ['Full-time', 'ফুল-টাইম'], part_time: ['Part-time', 'পার্ট-টাইম'], contract: ['Contract', 'চুক্তিভিত্তিক'], intern: ['Intern', 'ইন্টার্ন'], freelancer: ['Freelancer', 'ফ্রিল্যান্সার'] }) as Record<string, [string, string]>)[k ?? '']?.[bn ? 1 : 0] ?? (k || '-');
 export const ORDER_STATUS = ['draft', 'confirmed', 'in_progress', 'delivered', 'completed', 'cancelled'] as const;
 export const SERVICE_CATEGORIES = ['video', 'reel', 'design', 'social', 'content', 'ads', 'branding', 'photo', 'voice', 'other'] as const;
 

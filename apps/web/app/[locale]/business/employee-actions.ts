@@ -1,0 +1,38 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import * as emp from '@/lib/employees';
+import { requireBiz } from './guard';
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
+const input = (fd: FormData): emp.EmployeeInput => ({
+  name: s(fd, 'name'), phone: s(fd, 'phone'), employeeCode: s(fd, 'employeeCode'), designation: s(fd, 'designation'), department: s(fd, 'department'),
+  employmentType: s(fd, 'employmentType'), joinedOn: s(fd, 'joinedOn') ? new Date(s(fd, 'joinedOn') + 'T00:00:00Z') : null,
+  monthlySalary: s(fd, 'monthlySalary') ? Number(s(fd, 'monthlySalary')) : null, nid: s(fd, 'nid'), address: s(fd, 'address'), emergencyContact: s(fd, 'emergencyContact'), hrNotes: s(fd, 'hrNotes'),
+});
+const refresh = () => revalidatePath('/[locale]/business', 'layout');
+
+export async function createEmployee(fd: FormData) {
+  const a = await requireBiz();
+  await emp.createEmployee(a, input(fd), { email: s(fd, 'email'), password: s(fd, 'password'), roleId: s(fd, 'roleId') });
+  refresh();
+}
+
+export async function updateEmployee(fd: FormData) {
+  const a = await requireBiz();
+  await emp.updateEmployee(a, s(fd, 'id'), input(fd));
+  refresh();
+}
+
+export async function toggleEmployee(fd: FormData) {
+  const a = await requireBiz();
+  await emp.toggleEmployee(a, s(fd, 'id'));
+  refresh();
+}
+
+export async function runPayroll(fd: FormData) {
+  const a = await requireBiz();
+  const r = await emp.runPayroll(a, s(fd, 'month'), { status: s(fd, 'status') === 'approved' ? 'approved' : 'paid', method: s(fd, 'method') });
+  refresh();
+  redirect(`?payroll=${r.created}-${r.skipped}`);
+}

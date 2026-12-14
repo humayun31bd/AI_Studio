@@ -45,6 +45,17 @@ model User {
   clientId      String?   @map("client_id") @db.Uuid
   authorId      String?   @map("author_id") @db.Uuid
   isFreelancer  Boolean   @default(false) @map("is_freelancer")
+  // HR profile (employee management). Staff without passwordHash cannot log in.
+  employeeCode     String?   @map("employee_code")
+  designation      String?
+  department       String?
+  employmentType   String?   @map("employment_type") // full_time, part_time, contract, intern, freelancer
+  joinedOn         DateTime? @map("joined_on") @db.Date
+  monthlySalary    Decimal?  @map("monthly_salary") @db.Decimal(14, 2)
+  nid              String?
+  address          String?
+  emergencyContact String?   @map("emergency_contact")
+  hrNotes          String?   @map("hr_notes")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   createdBy     String?   @map("created_by") @db.Uuid

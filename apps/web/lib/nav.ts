@@ -60,6 +60,7 @@ export async function buildNav(actor: Actor & { clientId?: string | null }, loca
         { href: h('/business/orders'), label: L('Orders', 'অর্ডার'), icon: 'bag' },
         { href: h('/business/services'), label: L('Services', 'সার্ভিস'), icon: 'tools' },
         { href: h('/business/expenses'), label: L('Expenses', 'খরচ'), icon: 'wallet' },
+        { href: h('/business/employees'), label: L('Employees', 'কর্মী'), icon: 'users' },
       ],
     });
   }

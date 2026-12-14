@@ -31,6 +31,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
     values: { date: ymd(r.date), month: ymd(r.date).slice(0, 7), category: catName(r.category, bn), description: `${r.description}${r.ref ? ` · ${r.ref}` : ''}`, employee: sname(r.employeeId), order: r.order?.no ?? '', amount: Number(r.amount), status: r.status },
     cells: {
       date: <span className="whitespace-nowrap">{ymd(r.date)}</span>,
+      employee: r.employeeId ? <a href={`/${locale}/business/employees/${r.employeeId}`} className="no-underline hover:underline" style={{ color: 'var(--accent-ink)' }}>{sname(r.employeeId)}</a> : '-',
       amount: <span className="font-medium">{tk(r.amount)}</span>,
       status: <span className={`badge ${r.status === 'pending' ? 'bg-amber-100 text-amber-800' : r.status === 'paid' ? 'bg-green-100 text-green-800' : ''}`}>{statusLabel[r.status] ?? r.status}</span>,
       act: (
@@ -95,7 +96,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
       {perEmp.size > 0 && (
         <details className="card">
           <summary className="cursor-pointer font-semibold">{T('Cost per employee', 'কর্মী অনুযায়ী খরচ')}</summary>
-          <ul className="mt-2 grid gap-1 text-sm md:grid-cols-3">{[...perEmp].sort((x, y) => y[1] - x[1]).map(([k, v]) => <li key={k} className="flex justify-between"><span>{sname(k)}</span><span>{tk(v)}</span></li>)}</ul>
+          <ul className="mt-2 grid gap-1 text-sm md:grid-cols-3">{[...perEmp].sort((x, y) => y[1] - x[1]).map(([k, v]) => <li key={k} className="flex justify-between"><a href={`/${locale}/business/employees/${k}`} style={{ color: 'var(--accent-ink)' }}>{sname(k)}</a><span>{tk(v)}</span></li>)}</ul>
         </details>
       )}
     </DataGrid>

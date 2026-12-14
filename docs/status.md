@@ -51,3 +51,4 @@ pnpm --filter @ams/web e2e:inbox
 ```
 
 - 2026-12-13: UI overhaul deployed (98ef3bf): sidebar nav, DataGrid list pages (search/add/filter/sort/CSV), warm "studio paper" theme with light/dark/system, login redesign. All 6 e2e suites pass.
+| Employees (HR profile: code, designation, department, salary, NID, joined date) | Business | done (typechecked) | `apps/web/app/[locale]/business/employees`, `lib/employees.ts`, migration `0008_employees` | Extra columns on users | 
