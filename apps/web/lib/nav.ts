@@ -21,6 +21,7 @@ export async function buildNav(actor: Actor & { clientId?: string | null }, loca
         { href: h('/studio/jobs'), label: L('All jobs', 'সব কাজ'), icon: 'list' },
         { href: h('/studio/briefs/new'), label: L('New brief', 'নতুন ব্রিফ'), icon: 'pen' },
         { href: h('/studio/tasks'), label: L('Tasks', 'টাস্ক'), icon: 'check' },
+        { href: h('/studio/performance'), label: L('Performance', 'পারফরম্যান্স'), icon: 'chart' },
         { href: h('/studio/voice'), label: L('AI voice', 'AI ভয়েস'), icon: 'mic' },
         { href: h('/studio/expenses'), label: L('My expenses', 'আমার খরচ'), icon: 'receipt' },
       ],

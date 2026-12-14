@@ -106,7 +106,7 @@ export async function verificationReminders(now = new Date()) {
     const level = verificationEscalation(sub.submittedAt, now);
     if (level === 'none') continue;
     const kind = `task.verify_${level}`;
-    const already = await prisma.notification.findFirst({ where: { kind, link: `/studio/jobs/${t.jobId}#task-${t.id}` } });
+    const already = await prisma.notification.findFirst({ where: { kind, link: `/studio/jobs/${t.jobId}#task-${t.id}`, createdAt: { gte: sub.submittedAt } } });
     if (already) continue;
     let userId = t.reportToId;
     if (level === 'escalate') {

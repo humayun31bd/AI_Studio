@@ -36,17 +36,17 @@ async function main() {
   let b = await prisma.brief.findUniqueOrThrow({ where: { id: brief.id } });
   let files = svc.briefFiles(b.references);
   assert(files.length === 2, 'client attached 2 files');
-  assert(files[0].name === 'লোগো.png' && files[0].sha256.length === 64, 'Bangla name kept, sha256 stored');
-  const disk = await openUpload(files[1].key);
+  assert(files[0]!.name === 'লোগো.png' && files[0]!.sha256.length === 64, 'Bangla name kept, sha256 stored');
+  const disk = await openUpload(files[1]!.key);
   assert(disk.size === f2.size, 'file is on disk with right size');
   disk.stream.destroy();
   await rejects(svc.addBriefAttachments(CLIENT_USER, brief.id, []), 'empty upload rejected');
   const OTHER = { ...CLIENT_USER, clientId: '00000000-0000-4000-8000-0000000002ff' };
   await rejects(svc.addBriefAttachments(OTHER, brief.id, [f1]), 'other client cannot attach');
-  await svc.removeBriefAttachment(AM, brief.id, files[0].key);
+  await svc.removeBriefAttachment(AM, brief.id, files[0]!.key);
   b = await prisma.brief.findUniqueOrThrow({ where: { id: brief.id } });
   files = svc.briefFiles(b.references);
-  assert(files.length === 1 && files[0].name === 'brand guide.pdf', 'AM removed one attachment');
+  assert(files.length === 1 && String(files[0]!.name) === 'brand guide.pdf', 'AM removed one attachment');
   const audit = await prisma.auditLog.count({ where: { entityId: brief.id, action: { in: ['attach', 'detach'] } } });
   assert(audit === 2, 'attach + detach audited');
 

@@ -11,3 +11,4 @@ export * from './social';
 export * from './review';
 export * from './production';
 export * from './inbox'; 
+export * from './performance'; 
