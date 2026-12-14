@@ -21,7 +21,7 @@ export default async function PortalSocial({ params }: { params: Promise<{ local
   const row = (p: (typeof posts)[number]) => (
     <li key={p.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
       <span className={`badge ${STATUS_COLOR[p.status]}`}>{statusText(p.status, locale)}</span>
-      <Link className="font-semibold hover:underline" href={`/${locale}/portal/social/${p.id}`}>{p.name}</Link>
+      <Link className="inline-block py-0.5 font-semibold hover:underline" href={`/${locale}/portal/social/${p.id}`}>{p.name}</Link>
       {p.scheduledAt && <span className="text-slate-500">{dhakaInput(p.scheduledAt).replace('T', ' ')}</span>}
     </li>
   );

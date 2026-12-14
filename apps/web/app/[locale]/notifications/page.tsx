@@ -36,7 +36,7 @@ export default async function Notifications({ params }: { params: Promise<{ loca
             <li key={n.id} className={`flex items-center gap-3 p-3 text-sm ${n.readAt ? 'text-slate-500' : 'font-semibold'}`}>
               {!n.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-teal-600" aria-hidden="true" />}
               <span className="flex-1">
-                {n.link ? <Link className="hover:underline" href={`/${locale}${n.link}`}>{locale === 'bn' ? n.titleBn : n.titleEn}</Link> : locale === 'bn' ? n.titleBn : n.titleEn}
+                {n.link ? <Link className="inline-block py-1 hover:underline" href={`/${locale}${n.link}`}>{locale === 'bn' ? n.titleBn : n.titleEn}</Link> : locale === 'bn' ? n.titleBn : n.titleEn}
                 <span className="block text-xs font-normal text-slate-500">{n.createdAt.toLocaleString(L)}</span>
               </span>
               {!n.readAt && (
