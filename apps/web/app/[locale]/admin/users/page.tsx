@@ -2,6 +2,7 @@ import { prisma } from '@ams/db';
 import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { HIDDEN_ROLE_KEYS, requireAdmin } from '../guard';
 import { createUser, resetPassword, setUserRole, toggleUser } from '../actions';
+import { RowActions } from '@/components/RowActions';
 
 export default async function UsersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -18,26 +19,36 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     muted: !!u.deletedAt,
     values: { name: u.name, email: u.email, role: roleOf(u) ? rname(roleOf(u)!) : '-', status: u.deletedAt ? T('inactive', 'নিষ্ক্রিয়') : T('active', 'সক্রিয়'), created: u.createdAt.toISOString().slice(0, 10) },
     cells: {
-      role: (
-        <form action={setUserRole} className="flex gap-1">
-          <input type="hidden" name="userId" value={u.id} />
-          <select className="input w-auto py-1" name="roleId" defaultValue={u.roles[0]?.roleId} aria-label={T('Role', 'ভূমিকা')}>{roles.map((r) => <option key={r.id} value={r.id}>{rname(r)}</option>)}</select>
-          <button className="btn-ghost py-1">{T('Save', 'সেভ')}</button>
-        </form>
-      ),
-      password: (
-        <form action={resetPassword} className="flex gap-1">
-          <input type="hidden" name="userId" value={u.id} />
-          <input className="input w-36 py-1" name="password" type="password" minLength={8} placeholder={T('New password', 'নতুন পাসওয়ার্ড')} required aria-label={T('New password', 'নতুন পাসওয়ার্ড')} />
-          <button className="btn-ghost py-1">{T('Reset', 'রিসেট')}</button>
-        </form>
-      ),
-      status: (
-        <form action={toggleUser} className="flex items-center gap-2">
-          <input type="hidden" name="userId" value={u.id} />
-          <span className={`badge ${u.deletedAt ? '' : 'bg-green-100 text-green-800'}`}>{u.deletedAt ? T('inactive', 'নিষ্ক্রিয়') : T('active', 'সক্রিয়')}</span>
-          <button className="btn-ghost py-1 text-xs" disabled={u.id === a.id}>{u.deletedAt ? T('Activate', 'সক্রিয় করুন') : T('Deactivate', 'নিষ্ক্রিয় করুন')}</button>
-        </form>
+      status: <span className={`badge ${u.deletedAt ? '' : 'bg-green-100 text-green-800'}`}>{u.deletedAt ? T('inactive', 'নিষ্ক্রিয়') : T('active', 'সক্রিয়')}</span>,
+      actions: (
+        <RowActions
+          bn={bn}
+          items={[
+            {
+              label: T('Change role', 'ভূমিকা বদলান'), icon: 'users', dialogTitle: `${T('Role', 'ভূমিকা')}: ${u.name}`,
+              dialog: (
+                <form action={setUserRole} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <select className="input w-auto flex-1" name="roleId" defaultValue={u.roles[0]?.roleId} aria-label={T('Role', 'ভূমিকা')}>{roles.map((r) => <option key={r.id} value={r.id}>{rname(r)}</option>)}</select>
+                  <button className="btn">{T('Save', 'সেভ')}</button>
+                </form>
+              ),
+            },
+            {
+              label: T('Reset password', 'পাসওয়ার্ড রিসেট'), icon: 'lock', dialogTitle: `${T('Reset password', 'পাসওয়ার্ড রিসেট')}: ${u.name}`,
+              dialog: (
+                <form action={resetPassword} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <input className="input flex-1" name="password" type="password" minLength={8} placeholder={T('New password (8+)', 'নতুন পাসওয়ার্ড (৮+)')} required autoComplete="new-password" />
+                  <button className="btn">{T('Reset', 'রিসেট')}</button>
+                </form>
+              ),
+            },
+            u.id !== a.id && (u.deletedAt
+              ? { label: T('Activate', 'সক্রিয় করুন'), icon: 'ok', action: toggleUser, fields: { userId: u.id } }
+              : { label: T('Deactivate', 'নিষ্ক্রিয় করুন'), icon: 'ban', danger: true, action: toggleUser, fields: { userId: u.id }, confirm: T(`Deactivate ${u.name}? They will not be able to log in.`, `${u.name} কে নিষ্ক্রিয় করবেন? তিনি লগইন করতে পারবেন না।`) }),
+          ]}
+        />
       ),
     },
   }));
@@ -61,9 +72,9 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
         { key: 'name', label: T('Name', 'নাম') },
         { key: 'email', label: 'Email', hideSm: true },
         { key: 'role', label: T('Role', 'ভূমিকা'), filter: true },
-        { key: 'password', label: T('Password', 'পাসওয়ার্ড'), actions: true },
         { key: 'status', label: T('Status', 'অবস্থা'), filter: true },
         { key: 'created', label: T('Joined', 'যোগদান'), hideSm: true },
+        { key: 'actions', label: '', actions: true },
       ]}
       rows={rows}
       defaultSort={{ key: 'name', dir: 'asc' }}

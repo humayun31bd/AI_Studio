@@ -25,10 +25,36 @@ export async function saveService(fd: FormData) {
     price: money(num(fd, 'price')), costEstimate: money(num(fd, 'costEstimate')), vatPct: money(num(fd, 'vatPct')),
     active: fd.get('active') !== null,
   };
-  if (!data.nameEn) throw new Error('Name is required');
   const id = s(fd, 'id');
-  if (id) await prisma.service.updateMany({ where: { id, orgId: a.orgId }, data });
-  else await prisma.service.create({ data: { ...data, orgId: a.orgId } });
+  await orBack(async () => {
+    if (!data.nameEn) throw new Error('Name is required');
+    if (id) await prisma.service.updateMany({ where: { id, orgId: a.orgId }, data });
+    else await prisma.service.create({ data: { ...data, orgId: a.orgId } });
+  }, id ? { en: 'Service saved.', bn: 'সার্ভিস সেভ হয়েছে।' } : { en: 'Service added.', bn: 'সার্ভিস যোগ হয়েছে।' });
+  refresh();
+}
+
+export async function toggleService(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(async () => {
+    const v = await prisma.service.findFirst({ where: { id: s(fd, 'id'), orgId: a.orgId } });
+    if (!v) throw new Error('Service not found');
+    await prisma.service.update({ where: { id: v.id }, data: { active: !v.active } });
+  }, { en: 'Service status updated.', bn: 'সার্ভিসের অবস্থা হালনাগাদ হয়েছে।' });
+  refresh();
+}
+
+/** Hard delete only when no order line uses it (old orders keep their description anyway, but we keep the link honest). */
+export async function deleteService(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(async () => {
+    const v = await prisma.service.findFirst({ where: { id: s(fd, 'id'), orgId: a.orgId } });
+    if (!v) throw new Error('Service not found');
+    const used = await prisma.salesOrderLine.count({ where: { orgId: a.orgId, serviceId: v.id } });
+    if (used) throw new Error(`Used on ${used} order line(s). Deactivate it instead.`);
+    await prisma.service.delete({ where: { id: v.id } });
+    await audit(a.orgId, a.id, 'service', v.id, 'delete', { name: v.nameEn });
+  }, { en: 'Service deleted.', bn: 'সার্ভিস মুছে ফেলা হয়েছে।' });
   refresh();
 }
 

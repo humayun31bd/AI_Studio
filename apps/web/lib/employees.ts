@@ -68,6 +68,32 @@ export async function toggleEmployee(by: By, id: string) {
   return !u.deletedAt; // true = now left
 }
 
+/**
+ * Delete an employee for good. Only allowed when nothing references them (expenses, tasks, ratings, logins used
+ * for work); otherwise the books and history would break, so the user is told to mark them as left instead.
+ */
+export async function deleteEmployee(by: By, id: string) {
+  if (id === by.id) throw new Error('You cannot delete yourself');
+  const u = await prisma.user.findFirst({ where: { id, orgId: by.orgId, clientId: null, authorId: null } });
+  if (!u) throw new Error('Employee not found');
+  const [exp, assign, subs, logs, ratings, reports] = await Promise.all([
+    prisma.expense.count({ where: { orgId: by.orgId, employeeId: id } }),
+    prisma.taskAssignment.count({ where: { userId: id } }),
+    prisma.taskSubmission.count({ where: { submittedBy: id } }),
+    prisma.timeLog.count({ where: { userId: id } }),
+    prisma.taskRating.count({ where: { raterId: id } }),
+    prisma.user.count({ where: { reportToId: id } }),
+  ]);
+  const used = exp + assign + subs + logs + ratings + reports;
+  if (used) throw new Error(`${u.name} has ${used} linked records (expenses, tasks or reports). Use "Mark as left" instead of delete.`);
+  await prisma.$transaction([
+    prisma.userRole.deleteMany({ where: { userId: id } }),
+    prisma.notification.deleteMany({ where: { userId: id } }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+  await audit(by, id, 'delete', { name: u.name, code: u.employeeCode });
+}
+
 /** One salary expense per active employee with a salary for `month` (YYYY-MM). Already-paid employees are skipped, so re-running is safe. */
 export async function runPayroll(by: By, month: string, opts: { status?: 'paid' | 'approved'; method?: string | null } = {}) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Pick a month');

@@ -2,7 +2,7 @@ import { prisma } from '@ams/db';
 import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { EXPENSE_CATEGORIES, PAY_METHODS, catName, requireBiz, tk, ymd } from '../guard';
 import { addExpense, deleteExpense, editExpense, removeReceipt, reviewExpense } from '../actions';
-import { EditExpense, Receipts, ReviewButtons } from '@/components/business/ExpenseControls';
+import { ExpenseRowActions, Receipts } from '@/components/business/ExpenseControls';
 
 export default async function ExpensesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ month?: string }> }) {
   const { locale } = await params;
@@ -42,12 +42,7 @@ export default async function ExpensesPage({ params, searchParams }: { params: P
       employee: r.employeeId ? <a href={`/${locale}/business/employees/${r.employeeId}`} className="no-underline hover:underline" style={{ color: 'var(--accent-ink)' }}>{sname(r.employeeId)}</a> : '-',
       amount: <span className="font-medium">{tk(r.amount)}</span>,
       status: <span className={`badge ${r.status === 'pending' ? 'bg-amber-100 text-amber-800' : r.status === 'paid' ? 'bg-green-100 text-green-800' : ''}`}>{statusLabel[r.status] ?? r.status}</span>,
-      act: (
-        <div className="flex items-center gap-1">
-          <EditExpense e={r} action={editExpense} bn={bn} staff={staff} orders={orders} />
-          <ReviewButtons e={r} review={reviewExpense} del={deleteExpense} bn={bn} />
-        </div>
-      ),
+      act: <ExpenseRowActions e={r} edit={editExpense} review={reviewExpense} del={deleteExpense} bn={bn} staff={staff} orders={orders} />,
     },
   }));
 

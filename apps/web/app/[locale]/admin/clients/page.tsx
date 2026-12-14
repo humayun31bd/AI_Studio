@@ -2,6 +2,7 @@ import { prisma } from '@ams/db';
 import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { requireAdmin } from '../guard';
 import { saveClient, toggleClient } from '../actions';
+import { RowActions } from '@/components/RowActions';
 
 type C = { id: string; nameEn: string; nameBn: string; email: string | null; phone: string | null; address: string | null };
 
@@ -31,13 +32,15 @@ export default async function ClientsPage({ params }: { params: Promise<{ locale
     cells: {
       status: <span className={`badge ${c.deletedAt ? '' : 'bg-green-100 text-green-800'}`}>{c.deletedAt ? T('archived', 'আর্কাইভ') : T('active', 'সক্রিয়')}</span>,
       edit: (
-        <div className="flex items-start gap-2">
-          <details>
-            <summary className="btn-ghost cursor-pointer py-1 text-xs">{T('Edit', 'এডিট')}</summary>
-            <form action={saveClient} className="mt-2 grid w-[36rem] max-w-[80vw] gap-2 md:grid-cols-3"><Fields c={c} bn={bn} /><button className="btn">{T('Save', 'সেভ')}</button></form>
-          </details>
-          <form action={toggleClient}><input type="hidden" name="id" value={c.id} /><button className="btn-ghost py-1 text-xs">{c.deletedAt ? T('Restore', 'ফিরিয়ে আনুন') : T('Archive', 'আর্কাইভ')}</button></form>
-        </div>
+        <RowActions
+          bn={bn}
+          items={[
+            { label: T('Edit', 'এডিট'), icon: 'edit', dialogTitle: `${T('Edit', 'এডিট')}: ${c.nameEn}`, dialog: <form action={saveClient} className="grid gap-2 md:grid-cols-2"><Fields c={c} bn={bn} /><button className="btn">{T('Save', 'সেভ')}</button></form> },
+            c.deletedAt
+              ? { label: T('Restore', 'ফিরিয়ে আনুন'), icon: 'undo', action: toggleClient, fields: { id: c.id } }
+              : { label: T('Archive', 'আর্কাইভ'), icon: 'trash', danger: true, action: toggleClient, fields: { id: c.id }, confirm: T(`Archive ${c.nameEn}? It can be restored later.`, `${c.nameBn || c.nameEn} আর্কাইভ করবেন? পরে ফিরিয়ে আনা যাবে।`) },
+          ]}
+        />
       ),
     },
   }));

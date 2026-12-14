@@ -153,52 +153,56 @@ export function DataGrid(props: {
 
   return (
     <section className="space-y-3" aria-label={props.title}>
-      {/* toolbar: title + add + search */}
+      {/* toolbar: title + totals + add */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <h1 className="text-[26px] leading-tight">{props.title}</h1>
         <span className="mb-1 text-sm tabular-nums" style={{ color: 'var(--muted)' }}>{shown.length === rows.length ? rows.length : `${shown.length} / ${rows.length}`}</span>
         {props.toolbar && <div className="mb-0.5 flex flex-wrap items-center gap-2">{props.toolbar}</div>}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--faint)' }}><Icon name="search" size={16} /></span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={T('Search…', 'খুঁজুন…')}
-              aria-label={T('Search', 'খুঁজুন')}
-              className="input w-60 pl-8"
-            />
-          </div>
-          {props.addForm && (
-            <button type="button" className={adding ? 'btn-ghost h-[2.35rem]' : 'btn'} aria-expanded={adding} onClick={() => setAdding((x) => !x)}>
-              <Icon name={adding ? 'x' : 'plus'} size={16} strokeWidth={2} />
-              {adding ? T('Close', 'বন্ধ') : (props.addLabel ?? T('Add new', 'নতুন যোগ'))}
-            </button>
-          )}
-        </div>
+        {props.addForm && (
+          <button type="button" className={`ml-auto ${adding ? 'btn-ghost h-[2.35rem]' : 'btn'}`} aria-expanded={adding} onClick={() => setAdding((x) => !x)}>
+            <Icon name={adding ? 'x' : 'plus'} size={16} strokeWidth={2} />
+            {adding ? T('Close', 'বন্ধ') : (props.addLabel ?? T('Add new', 'নতুন যোগ'))}
+          </button>
+        )}
       </div>
 
       {adding && props.addForm && <div className="card" style={{ borderColor: 'color-mix(in oklab, var(--accent) 35%, var(--border))' }}>{props.addForm}</div>}
 
-      {/* filters */}
-      {(
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {columns.filter((c) => c.filter).map((c) => (
-            <select key={c.key} className="input w-auto py-1" aria-label={c.label} value={filters[c.key] ?? ''} onChange={(e) => setFilters((f) => ({ ...f, [c.key]: e.target.value }))}>
-              <option value="">{c.label}: {T('all', 'সব')}</option>
-              {options[c.key]!.map((v) => <option key={v} value={v}>{label(c.key, v)}</option>)}
-            </select>
-          ))}
-          {active > 0 && (
-            <button type="button" className="text-teal-700 underline" onClick={() => { setQ(''); setFilters({}); }}>
-              {T('Clear filters', 'ফিল্টার মুছুন')}
-            </button>
-          )}
-          <span className="ml-auto" />
-          <button type="button" className="btn-ghost py-1 text-xs" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={14} /> CSV</button>
+      {/* search + all filters + export on ONE row (scrolls sideways on small screens) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-sm" role="search">
+        <div className="relative shrink-0">
+          <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--faint)' }}><Icon name="search" size={16} /></span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={T('Search…', 'খুঁজুন…')}
+            aria-label={T('Search', 'খুঁজুন')}
+            className="input w-56 py-1.5 pl-8"
+          />
         </div>
-      )}
+        {columns.some((c) => c.filter) && <span aria-hidden="true" className="shrink-0" style={{ color: 'var(--faint)' }}><Icon name="filter" size={15} /></span>}
+        {columns.filter((c) => c.filter).map((c) => (
+          <select
+            key={c.key}
+            className="input w-auto max-w-[12rem] shrink-0 py-1.5"
+            aria-label={c.label}
+            value={filters[c.key] ?? ''}
+            onChange={(e) => setFilters((f) => ({ ...f, [c.key]: e.target.value }))}
+            style={filters[c.key] ? { borderColor: 'var(--accent)', color: 'var(--accent-ink)' } : undefined}
+          >
+            <option value="">{c.label}: {T('all', 'সব')}</option>
+            {options[c.key]!.map((v) => <option key={v} value={v}>{label(c.key, v)}</option>)}
+          </select>
+        ))}
+        {active > 0 && (
+          <button type="button" className="shrink-0 whitespace-nowrap text-xs underline" style={{ color: 'var(--accent-ink)' }} onClick={() => { setQ(''); setFilters({}); }}>
+            {T('Clear', 'মুছুন')} ({active})
+          </button>
+        )}
+        <span className="ml-auto" />
+        <button type="button" className="btn-ghost shrink-0 py-1 text-xs" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={14} /> CSV</button>
+      </div>
 
       {props.children}
 

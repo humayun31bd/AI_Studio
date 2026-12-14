@@ -1,7 +1,8 @@
 import { prisma } from '@ams/db';
 import { DataGrid, type GridRow } from '@/components/DataGrid';
 import { SERVICE_CATEGORIES, requireBiz, tk } from '../guard';
-import { saveService } from '../actions';
+import { saveService, deleteService, toggleService } from '../actions';
+import { RowActions } from '@/components/RowActions';
 
 type S = { id: string; code: string | null; category: string; nameEn: string; nameBn: string; unit: string; price: unknown; costEstimate: unknown; vatPct: unknown; active: boolean };
 
@@ -41,10 +42,14 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
         margin: <span className={margin < 20 ? 'text-red-700' : 'text-green-700'}>{margin}%</span>,
         vat: `${Number(v.vatPct)}%`,
         edit: (
-          <details>
-            <summary className="btn-ghost cursor-pointer py-1 text-xs">{T('Edit', 'এডিট')}</summary>
-            <form action={saveService} className="mt-2 grid w-[40rem] max-w-[80vw] gap-2 md:grid-cols-4"><Fields v={v} bn={bn} /><button className="btn">{T('Save', 'সেভ')}</button></form>
-          </details>
+          <RowActions
+            bn={bn}
+            items={[
+              { label: T('Edit', 'এডিট'), icon: 'edit', dialogTitle: `${T('Edit', 'এডিট')}: ${v.nameEn}`, dialog: <form action={saveService} className="grid gap-2 md:grid-cols-2"><Fields v={v} bn={bn} /><button className="btn md:col-span-2">{T('Save', 'সেভ')}</button></form> },
+              { label: v.active ? T('Deactivate', 'নিষ্ক্রিয় করুন') : T('Activate', 'সক্রিয় করুন'), icon: v.active ? 'ban' : 'ok', action: toggleService, fields: { id: v.id } },
+              { label: T('Delete', 'মুছুন'), icon: 'trash', danger: true, action: deleteService, fields: { id: v.id }, confirm: T(`Delete "${v.nameEn}"? Only possible if no order uses it.`, `"${v.nameBn || v.nameEn}" মুছবেন? কোনো অর্ডারে ব্যবহৃত না হলেই সম্ভব।`) },
+            ]}
+          />
         ),
       },
     };

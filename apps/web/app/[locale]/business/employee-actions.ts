@@ -31,6 +31,12 @@ export async function toggleEmployee(fd: FormData) {
   refresh();
 }
 
+export async function deleteEmployee(fd: FormData) {
+  const a = await requireBiz();
+  await orBack(() => emp.deleteEmployee(a, s(fd, 'id')), { en: 'Employee deleted.', bn: 'কর্মী মুছে ফেলা হয়েছে।' });
+  refresh();
+}
+
 export async function runPayroll(fd: FormData) {
   const a = await requireBiz();
   let r = { created: 0, skipped: 0 };
@@ -38,5 +44,5 @@ export async function runPayroll(fd: FormData) {
     r = await emp.runPayroll(a, s(fd, 'month'), { status: s(fd, 'status') === 'approved' ? 'approved' : 'paid', method: s(fd, 'method') });
   });
   refresh();
-  redirect(`?payroll=${r.created}-${r.skipped}`);
+  redirect(`?tab=payroll&payroll=${r.created}-${r.skipped}`);
 }
