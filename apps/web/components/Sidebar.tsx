@@ -11,6 +11,7 @@ export interface NavItem {
   badge?: number;
 }
 export interface NavGroup {
+  id?: string;
   title: string;
   items: NavItem[];
 }
@@ -37,6 +38,20 @@ export function Sidebar({ groups, bn, brand, home, user }: { groups: NavGroup[];
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => setCollapsed(localStorage.getItem('ams-sidebar') === '1'), []);
+  // folded groups, remembered per browser
+  const [folded, setFolded] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setFolded(JSON.parse(localStorage.getItem('ams-sidebar-folded') ?? '[]'));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const fold = (k: string) => {
+    const next = folded.includes(k) ? folded.filter((x) => x !== k) : [...folded, k];
+    setFolded(next);
+    localStorage.setItem('ams-sidebar-folded', JSON.stringify(next));
+  };
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -71,9 +86,30 @@ export function Sidebar({ groups, bn, brand, home, user }: { groups: NavGroup[];
 
   const nav = (mini: boolean) => (
     <nav aria-label={bn ? 'মেনু' : 'Menu'} className={`flex-1 space-y-6 overflow-y-auto pb-6 pt-2 ${mini ? 'px-2' : 'px-3'}`}>
-      {groups.map((g) => (
-        <div key={g.title}>
-          {mini ? <div className="mx-2 mb-2 h-px" style={{ background: 'var(--border)' }} /> : <p className="eyebrow px-2 pb-2">{g.title}</p>}
+      {groups.map((g) => {
+        const k = g.id ?? g.title;
+        const hasActive = g.items.some((i) => i.href === active);
+        const shut = !mini && folded.includes(k) && !hasActive;
+        const badge = g.items.reduce((t, i) => t + (i.badge ?? 0), 0);
+        return (
+        <div key={k}>
+          {mini ? (
+            <div className="mx-2 mb-2 h-px" style={{ background: 'var(--border)' }} />
+          ) : (
+            <button
+              type="button"
+              onClick={() => fold(k)}
+              aria-expanded={!shut}
+              className="eyebrow flex w-full items-center gap-1 rounded px-2 pb-2 text-left hover:opacity-80"
+            >
+              <span className="flex-1">{g.title}</span>
+              {shut && badge > 0 && <span className="count">{badge > 99 ? '99+' : badge}</span>}
+              <span className={`transition-transform ${shut ? '-rotate-90' : ''}`} aria-hidden="true">
+                <Icon name="chevronR" size={12} strokeWidth={2} className="rotate-90" />
+              </span>
+            </button>
+          )}
+          {!shut && (
           <ul className="space-y-px">
             {g.items.map((i) => {
               const on = i.href === active;
@@ -96,8 +132,10 @@ export function Sidebar({ groups, bn, brand, home, user }: { groups: NavGroup[];
               );
             })}
           </ul>
+          )}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 
